@@ -1,6 +1,6 @@
 {
   "name": "@cliodot/server",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "Cliodot Connected Software Deserves Connected Infrastructure, powered by FlowSync.",
   "author": "Cliodot - Opeyemi Adeyemi",
   "main": "index.js",

@@ -1,0 +1,162 @@
+{
+  "$id": "https://schemas.flowsync.io/function.schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Function Schema",
+  "description": "Function create/update payload - supports legacy steps format or exported nodes/edges format",
+  "type": "object",
+  "required": ["name"],
+  "additionalProperties": true,
+  "properties": {
+    "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "slug": { "type": "string", "maxLength": 100 },
+    "description": { "type": "string" },
+    "visibility": { "type": "string", "enum": ["private", "public"] },
+    "input_schema": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "type"],
+        "additionalProperties": true,
+        "properties": {
+          "name": { "type": "string" },
+          "type": { "type": "string", "enum": ["string", "number", "boolean", "object", "array", "integer", "null"] },
+          "required": { "type": "boolean" },
+          "default": {},
+          "description": { "type": "string" },
+          "items": { "type": "object" },
+          "properties": { "type": "object", "additionalProperties": true }
+        }
+      }
+    },
+    "output_schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "type": { "type": "string" },
+            "description": { "type": "string" },
+            "properties": { "type": "object", "additionalProperties": true },
+            "items": { "type": "object", "additionalProperties": true },
+            "path": { "type": "string", "enum": ["then", "else"] }
+          }
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "type": { "type": "string" },
+              "description": { "type": "string" },
+              "properties": { "type": "object", "additionalProperties": true },
+              "items": { "type": "object", "additionalProperties": true },
+              "path": { "type": "string", "enum": ["then", "else"] }
+            }
+          }
+        }
+      ]
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type"],
+        "additionalProperties": true,
+        "properties": {
+          "id": { "type": "string" },
+          "type": { "type": "string", "enum": ["fetch", "transform", "validator", "condition", "loop", "api_call", "db", "encryption", "notify", "delay", "log", "responder", "code", "external_api", "authentication"] }
+        }
+      }
+    },
+    "output_from": { "type": "string" },
+    "data": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Exported format: nodes and edges from function editor",
+      "items": {
+        "type": "object",
+        "required": ["nodes", "edges"],
+        "additionalProperties": true,
+        "properties": {
+          "name": { "type": "string" },
+          "type": { "type": "string" },
+          "triggers": { "type": "array", "items": { "type": "object" } },
+          "nodes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["id", "type", "position", "data", "label"],
+              "additionalProperties": true,
+              "properties": {
+                "id": { "type": "string" },
+                "type": {
+                  "type": "string",
+                  "enum": ["functionInput", "functionOutput", "custom", "connector_api", "connector_db", "api_call", "transform", "condition", "notify", "delay", "log", "external_api", "authentication"]
+                },
+                "position": {
+                  "type": "object",
+                  "required": ["x", "y"],
+                  "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+                },
+                "data": { "type": "object", "additionalProperties": true },
+                "label": { "type": "string" }
+              }
+            }
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "source", "target"],
+              "additionalProperties": true,
+              "properties": {
+                "id": { "type": "string" },
+                "source": { "type": "string" },
+                "target": { "type": "string" },
+                "sourceHandle": { "type": "string" },
+                "targetHandle": { "type": "string" }
+              }
+            }
+          },
+          "metadata": {
+            "type": "object",
+            "properties": {
+              "exportedAt": { "type": "string", "format": "date-time" },
+              "version": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "description": "Legacy format: steps with input_schema",
+      "required": ["steps", "input_schema"],
+      "properties": {
+        "steps": { "type": "array", "minItems": 1 },
+        "input_schema": { "type": "array" }
+      }
+    },
+    {
+      "description": "Exported format: data with nodes and edges",
+      "required": ["data"],
+      "properties": {
+        "data": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["nodes", "edges"],
+            "properties": {
+              "nodes": { "type": "array", "minItems": 1 },
+              "edges": { "type": "array" }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

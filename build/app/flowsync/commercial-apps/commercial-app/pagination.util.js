@@ -1,0 +1,1 @@
+"use strict";function toPaginationMeta(t){return{totalDocs:t.totalDocs,totalPages:t.totalPages,page:t.page,limit:t.limit,hasNextPage:t.hasNextPage,hasPrevPage:t.hasPrevPage}}Object.defineProperty(exports,"__esModule",{value:!0}),exports.toPaginationMeta=toPaginationMeta;

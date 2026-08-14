@@ -1,0 +1,1 @@
+"use strict";function normalizeHost(e){if(!e||"string"!=typeof e)return"";let t=e.toLowerCase().trim();t=t.replace(/^https?:\/\//,"");const o=t.indexOf("/");o>=0&&(t=t.slice(0,o));const r=t.indexOf(":");return r>=0&&(t=t.slice(0,r)),t}Object.defineProperty(exports,"__esModule",{value:!0}),exports.normalizeHost=normalizeHost;

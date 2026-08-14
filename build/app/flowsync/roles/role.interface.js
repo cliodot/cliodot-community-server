@@ -1,0 +1,1 @@
+"use strict";var RoleType;Object.defineProperty(exports,"__esModule",{value:!0}),exports.RoleType=exports.roleSchemaName=void 0,exports.roleSchemaName="flowsync_role",function(e){e.SYSTEM="system",e.DEFAULT="default",e.CUSTOM="custom"}(RoleType||(exports.RoleType=RoleType={}));

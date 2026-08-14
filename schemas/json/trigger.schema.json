@@ -1,0 +1,19 @@
+{
+    "$id": "https://schemas.flowsync.io/trigger.schema.json",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Trigger Schema",
+    "description": "Trigger definitions for workflows (webhook, schedule, event).",
+    "type": "object",
+    "required": ["type"],
+    "additionalProperties": true,
+    "properties": {
+      "type": { "type": "string", "enum": ["webhook", "schedule", "event", "manual"] },
+      "source_connector_id": { "type": "string" },
+      "event": { "type": "string" },
+      "webhook_url": { "type": "string" },
+      "cron": { "type": "string" },
+      "timezone": { "type": "string" },
+      "interval": { "type": "string"}
+    }
+  }
+  

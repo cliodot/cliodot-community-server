@@ -1,0 +1,211 @@
+{
+    "$id": "https://schemas.flowsync.io/db-connector.schema.json",
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Database Connector Schema",
+    "description": "Connector definition for SQL, NoSQL and Redis databases",
+    "type": "object",
+    "required": ["name", "type", "db", "endpoints"],
+    "additionalProperties": false,
+  
+    "properties": {
+      "_id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "readOnly": true },
+      "tenant_id": { "type": "string", "minLength": 1, "readOnly": true },
+      "created_by": { "type": "string", "minLength": 1, "readOnly": true },
+  
+      "name": { "type": "string", "minLength": 2 },
+      "slug": { "type": "string", "pattern": "^[a-z0-9_\\-]+$" },
+  
+      "type": {
+        "type": "string",
+        "enum": ["DB"]
+      },
+  
+      "db": {
+        "type": "object",
+        "required": ["engine"],
+        "additionalProperties": false,
+  
+        "properties": {
+          "engine": {
+            "type": "string",
+            "enum": [
+              "mysql",
+              "postgres",
+              "sqlite",
+              "mongodb",
+              "mssql",
+              "redis"
+            ]
+          },
+  
+          "host": { "type": "string" },
+          "port": { "type": "integer" },
+          "username": { "type": "string" },
+          "password": { "type": "string" },
+          "database": { "type": "string" },
+  
+          "url": { "type": "string" },
+  
+          "options": {
+            "type": "object",
+            "additionalProperties": true
+          },
+  
+          "redis_db": {
+            "type": "integer",
+            "minimum": 0
+          },
+  
+          "cluster": {
+            "type": "boolean",
+            "default": false
+          },
+  
+          "nodes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["host", "port"],
+              "additionalProperties": false,
+              "properties": {
+                "host": { "type": "string" },
+                "port": { "type": "integer" }
+              }
+            }
+          },
+  
+          "sentinel": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "enabled": { "type": "boolean", "default": false },
+  
+              "master_name": { "type": "string" },
+  
+              "sentinels": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["host", "port"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "host": { "type": "string" },
+                    "port": { "type": "integer" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+  
+      "endpoints": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "required": ["name", "operation"],
+          "additionalProperties": false,
+  
+          "properties": {
+            "name": { "type": "string" },
+  
+            "operation": {
+              "type": "string",
+              "enum": [
+                "query",
+                "execute",
+                "find",
+                "findOne",
+                "insertOne",
+                "insertMany",
+                "updateOne",
+                "updateMany",
+                "deleteOne",
+                "deleteMany",
+                "aggregate",
+  
+                "redis_get",
+                "redis_set",
+                "redis_del",
+                "redis_hget",
+                "redis_hset",
+                "redis_hdel",
+                "redis_incr",
+                "redis_decr",
+                "redis_publish",
+                "redis_subscribe"
+              ]
+            },
+  
+            "query": { "type": "string" },
+            "collection": { "type": "string" },
+  
+            "params": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+  
+            "body_schema": {
+              "type": "object",
+              "additionalProperties": true
+            },
+  
+            "response_mapping": {
+              "type": "object",
+              "additionalProperties": { "type": "string" }
+            },
+  
+            "timeout_ms": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      },
+  
+      "meta": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["visibility_settings", "logo", "status"],
+  
+        "properties": {
+          "category": { "type": "string" },
+          "logo": { "type": "string", "format": "uri" },
+          "last_updated": { "type": "string", "format": "date-time" },
+          "status": { "type": "string", "enum": ["active", "inactive"] },
+  
+          "visibility_settings": {
+            "type": "object",
+            "required": ["visibility", "public_access"],
+  
+            "properties": {
+              "visibility": {
+                "type": "string",
+                "enum": [
+                  "public",
+                  "private",
+                  "organization_public",
+                  "team",
+                  "organization_private",
+                  "public_private"
+                ]
+              },
+  
+              "public_access": {
+                "type": "string",
+                "enum": ["read", "write", "read_write", "none"]
+              },
+  
+              "public_access_token": { "type": "string", "nullable": true },
+              "public_access_token_expires_at": { "type": "string", "format": "date-time", "nullable": true },
+              "public_access_token_created_at": { "type": "string", "format": "date-time", "nullable": true },
+              "public_access_token_updated_at": { "type": "string", "format": "date-time", "nullable": true },
+              "public_access_token_revoked_at": { "type": "string", "format": "date-time", "nullable": true }
+            }
+          }
+        }
+      }
+    }
+  }
+  

@@ -1,0 +1,1 @@
+"use strict";Object.defineProperty(exports,"__esModule",{value:!0}),exports.DriverRegistry=void 0;const drivers=new Map;exports.DriverRegistry={register(r){drivers.set(r.id,r)},get:r=>drivers.get(r),has:r=>drivers.has(r),list:()=>Array.from(drivers.values()),clear(){drivers.clear()}};

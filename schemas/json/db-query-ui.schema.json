@@ -1,0 +1,1427 @@
+{
+  "$id": "https://schemas.flowsync.io/db-query-ui.schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Database Query UI Schema",
+  "description": "UI schema for building proficient, effective, complex and simple database queries for MongoDB, MySQL, and PostgreSQL",
+  "type": "object",
+  "required": ["action"],
+  "additionalProperties": false,
+  
+  "properties": {
+    "connectorId": {
+      "type": "string",
+      "description": "Optional connector ID (e.g., 'mysql.system', 'mongo.system', 'postgres.system')",
+      "pattern": "^[a-zA-Z0-9_\\-\\.]+$"
+    },
+    
+    "action": {
+      "type": "string",
+      "description": "The database action to perform. Can be UI-friendly name or executor action ID",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "Find",
+            "Find One",
+            "Select",
+            "Select One",
+            "Insert One",
+            "Insert Many",
+            "Update One",
+            "Update Many",
+            "Delete One",
+            "Delete Many",
+            "Aggregate",
+            "Query",
+            "Create Table",
+            "Drop Table",
+            "Add Column",
+            "Create Index",
+            "Drop Index",
+            "Rename Table",
+            "Create Constraint",
+            "Create Collection",
+            "Drop Collection",
+            "Get",
+            "Set",
+            "Delete",
+            "HSet",
+            "HGet",
+            "LPush",
+            "LPop",
+            "ZAdd",
+            "Create Hash",
+            "Delete Key"
+          ],
+          "description": "UI-friendly action names"
+        },
+        {
+          "type": "string",
+          "pattern": "^(mysql|postgres|mongo|redis)\\.(find|findOne|select|selectOne|insertOne|insertMany|updateOne|updateMany|deleteOne|deleteMany|query|run_aggregate|create_table|drop_table|add_column|create_index|drop_index|rename_table|create_constraint|create_collection|drop_collection|get|set|delete|hset|hget|lpush|lpop|zadd|create_hash|delete_key)$",
+          "description": "Executor action IDs (e.g., 'mysql.select', 'mongo.find', 'postgres.create_table', 'redis.get')"
+        }
+      ]
+    },
+    
+    "payload": {
+      "type": "object",
+      "description": "Action-specific payload",
+      "oneOf": [
+        {
+          "title": "MongoDB Find/FindOne Payload",
+          "properties": {
+            "collection": {
+              "type": "string",
+              "description": "MongoDB collection name",
+              "minLength": 1
+            },
+            "filter": {
+              "type": "array",
+              "description": "Array of filter conditions with logical operators",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "title": "Filter Condition",
+                    "required": ["field", "op", "value"],
+                    "properties": {
+                      "logical": {
+                        "type": "string",
+                        "description": "Logical operator to combine with previous condition",
+                        "enum": ["AND", "OR"],
+                        "default": "AND"
+                      },
+                      "field": {
+                        "type": "string",
+                        "description": "Field name (supports dot notation for nested fields)",
+                        "minLength": 1
+                      },
+                      "op": {
+                        "type": "string",
+                        "description": "Comparison operator",
+                        "enum": [
+                          "=",
+                          "!=",
+                          "<>",
+                          ">",
+                          "<",
+                          ">=",
+                          "<=",
+                          "IN",
+                          "NOT IN",
+                          "LIKE",
+                          "EXISTS",
+                          "IS NULL",
+                          "IS NOT NULL"
+                        ],
+                        "default": "="
+                      },
+                      "value": {
+                        "description": "Value to compare (array for IN/NOT IN, null for IS NULL)",
+                        "oneOf": [
+                          { "type": "string" },
+                          { "type": "number" },
+                          { "type": "boolean" },
+                          { "type": "null" },
+                          { "type": "array" },
+                          { "type": "object" }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "title": "Nested Filter Group",
+                    "required": ["op", "conditions"],
+                    "properties": {
+                      "logical": {
+                        "type": "string",
+                        "enum": ["AND", "OR"],
+                        "default": "AND"
+                      },
+                      "op": {
+                        "type": "string",
+                        "enum": ["AND", "OR"],
+                        "description": "Logical operator for nested group"
+                      },
+                      "conditions": {
+                        "type": "array",
+                        "description": "Nested conditions array",
+                        "items": {
+                          "$ref": "#/properties/payload/oneOf/0/properties/filter/items"
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "projection": {
+              "oneOf": [
+                {
+                  "type": "array",
+                  "description": "Array of field names to include (MongoDB projection)",
+                  "items": {
+                    "type": "string",
+                    "description": "Field name (supports dot notation for nested fields)"
+                  }
+                },
+                {
+                  "type": "object",
+                  "description": "MongoDB projection object with 1/0 values"
+                }
+              ]
+            },
+            "sort": {
+              "oneOf": [
+                {
+                  "type": "array",
+                  "description": "Array of sort specifications",
+                  "items": {
+                    "type": "object",
+                    "required": ["field"],
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "description": "Field name to sort by",
+                        "minLength": 1
+                      },
+                      "direction": {
+                        "type": "string",
+                        "enum": ["asc", "desc"],
+                        "default": "asc"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                {
+                  "type": "object",
+                  "description": "MongoDB sort object with 1/-1 values"
+                }
+              ]
+            },
+            "limit": {
+              "type": "integer",
+              "description": "Maximum number of documents to return",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 100
+            },
+            "skip": {
+              "type": "integer",
+              "description": "Number of documents to skip (pagination)",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          "required": ["collection"],
+          "additionalProperties": false
+        },
+        {
+          "title": "SQL Select/SelectOne Payload (MySQL/PostgreSQL)",
+          "properties": {
+            "table": {
+              "type": "string",
+              "description": "Table name",
+              "minLength": 1
+            },
+            "schema": {
+              "type": "string",
+              "description": "Schema name (PostgreSQL only, defaults to 'public')"
+            },
+            "columns": {
+              "type": "array",
+              "description": "Array of column names to select (use ['*'] for all columns)",
+              "items": {
+                "type": "string"
+              },
+              "default": ["*"]
+            },
+            "where": {
+              "type": "array",
+              "description": "Array of WHERE conditions with logical operators",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "title": "Where Condition",
+                    "required": ["field", "op", "value"],
+                    "properties": {
+                      "logical": {
+                        "type": "string",
+                        "description": "Logical operator to combine with previous condition",
+                        "enum": ["AND", "OR"],
+                        "default": "AND"
+                      },
+                      "field": {
+                        "type": "string",
+                        "description": "Column name",
+                        "minLength": 1
+                      },
+                      "op": {
+                        "type": "string",
+                        "description": "Comparison operator",
+                        "enum": [
+                          "=",
+                          "!=",
+                          "<>",
+                          ">",
+                          "<",
+                          ">=",
+                          "<=",
+                          "IN",
+                          "NOT IN",
+                          "LIKE",
+                          "ILIKE",
+                          "BETWEEN",
+                          "IS NULL",
+                          "IS NOT NULL",
+                          "EXISTS"
+                        ],
+                        "default": "="
+                      },
+                      "value": {
+                        "description": "Value to compare (array for IN/NOT IN, [from, to] for BETWEEN, null for IS NULL)",
+                        "oneOf": [
+                          { "type": "string" },
+                          { "type": "number" },
+                          { "type": "boolean" },
+                          { "type": "null" },
+                          { "type": "array" }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "title": "Nested Where Group",
+                    "required": ["op", "conditions"],
+                    "properties": {
+                      "logical": {
+                        "type": "string",
+                        "enum": ["AND", "OR"],
+                        "default": "AND"
+                      },
+                      "op": {
+                        "type": "string",
+                        "enum": ["AND", "OR"],
+                        "description": "Logical operator for nested group"
+                      },
+                      "conditions": {
+                        "type": "array",
+                        "description": "Nested conditions array",
+                        "items": {
+                          "$ref": "#/properties/payload/oneOf/1/properties/where/items"
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "order_by": {
+              "type": "array",
+              "description": "Array of ORDER BY specifications",
+              "items": {
+                "type": "object",
+                "required": ["field"],
+                "properties": {
+                  "field": {
+                    "type": "string",
+                    "description": "Column name to sort by",
+                    "minLength": 1
+                  },
+                  "direction": {
+                    "type": "string",
+                    "enum": ["asc", "desc", "ASC", "DESC"],
+                    "default": "asc"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "limit": {
+              "type": "integer",
+              "description": "Maximum number of rows to return",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 100
+            },
+            "offset": {
+              "type": "integer",
+              "description": "Number of rows to skip (pagination)",
+              "minimum": 0,
+              "default": 0
+            },
+            "group_by": {
+              "type": "array",
+              "description": "Array of column names for GROUP BY clause",
+              "items": {
+                "type": "string"
+              }
+            },
+            "having": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "description": "Raw SQL HAVING clause"
+                },
+                {
+                  "type": "object",
+                  "description": "HAVING conditions (same structure as where)"
+                }
+              ]
+            },
+            "joins": {
+              "type": "array",
+              "description": "Array of JOIN clauses",
+              "items": {
+                "type": "object",
+                "required": ["type", "table", "on"],
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["INNER", "LEFT", "RIGHT", "FULL", "CROSS"],
+                    "default": "INNER"
+                  },
+                  "table": {
+                    "type": "string",
+                    "description": "Table name to join",
+                    "minLength": 1
+                  },
+                  "alias": {
+                    "type": "string",
+                    "description": "Table alias"
+                  },
+                  "on": {
+                    "oneOf": [
+                      {
+                        "type": "array",
+                        "description": "Array of join conditions",
+                        "items": {
+                          "type": "object",
+                          "required": ["left", "right"],
+                          "properties": {
+                            "left": {
+                              "type": "string",
+                              "description": "Left side column (with table alias if needed)"
+                            },
+                            "op": {
+                              "type": "string",
+                              "enum": ["=", "!=", ">", "<", ">=", "<="],
+                              "default": "="
+                            },
+                            "right": {
+                              "type": "string",
+                              "description": "Right side column (with table alias if needed)"
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "description": "Nested join conditions with logical operators"
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["table"],
+          "additionalProperties": false
+        },
+        {
+          "title": "Insert One Payload",
+          "properties": {
+            "collection": {
+              "type": "string",
+              "description": "Collection/table name",
+              "minLength": 1
+            },
+            "table": {
+              "type": "string",
+              "description": "Table name (SQL databases)",
+              "minLength": 1
+            },
+            "document": {
+              "type": "object",
+              "description": "Document to insert (MongoDB)",
+              "additionalProperties": true
+            },
+            "values": {
+              "type": "object",
+              "description": "Column-value pairs to insert (SQL databases)",
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "title": "Insert Many Payload",
+          "properties": {
+            "collection": {
+              "type": "string",
+              "description": "Collection name (MongoDB)",
+              "minLength": 1
+            },
+            "table": {
+              "type": "string",
+              "description": "Table name (SQL databases)",
+              "minLength": 1
+            },
+            "documents": {
+              "type": "array",
+              "description": "Array of documents to insert (MongoDB)",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "minItems": 1
+            },
+            "records": {
+              "type": "array",
+              "description": "Array of records to insert (SQL databases)",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "minItems": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "title": "Update One/Many Payload",
+          "properties": {
+            "collection": {
+              "type": "string",
+              "description": "Collection name (MongoDB)",
+              "minLength": 1
+            },
+            "table": {
+              "type": "string",
+              "description": "Table name (SQL databases)",
+              "minLength": 1
+            },
+            "filter": {
+              "type": "array",
+              "description": "Filter conditions (MongoDB) - same structure as Find filter",
+              "items": {
+                "$ref": "#/properties/payload/oneOf/0/properties/filter/items"
+              }
+            },
+            "where": {
+              "type": "array",
+              "description": "WHERE conditions (SQL) - same structure as Select where",
+              "items": {
+                "$ref": "#/properties/payload/oneOf/1/properties/where/items"
+              }
+            },
+            "update": {
+              "type": "object",
+              "description": "Update object (MongoDB) - supports $set, $inc, $unset, etc.",
+              "additionalProperties": true
+            },
+            "values": {
+              "type": "object",
+              "description": "Column-value pairs to update (SQL databases)",
+              "additionalProperties": true
+            }
+          },
+          "anyOf": [
+            {
+              "required": ["collection", "filter", "update"],
+              "description": "MongoDB update"
+            },
+            {
+              "required": ["table", "where", "values"],
+              "description": "SQL update"
+            }
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Delete One/Many Payload",
+          "properties": {
+            "collection": {
+              "type": "string",
+              "description": "Collection name (MongoDB)",
+              "minLength": 1
+            },
+            "table": {
+              "type": "string",
+              "description": "Table name (SQL databases)",
+              "minLength": 1
+            },
+            "filter": {
+              "type": "array",
+              "description": "Filter conditions (MongoDB) - same structure as Find filter",
+              "items": {
+                "$ref": "#/properties/payload/oneOf/0/properties/filter/items"
+              }
+            },
+            "where": {
+              "type": "array",
+              "description": "WHERE conditions (SQL) - same structure as Select where",
+              "items": {
+                "$ref": "#/properties/payload/oneOf/1/properties/where/items"
+              }
+            }
+          },
+          "anyOf": [
+            {
+              "required": ["collection", "filter"],
+              "description": "MongoDB delete"
+            },
+            {
+              "required": ["table", "where"],
+              "description": "SQL delete"
+            }
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Aggregate Payload (MongoDB)",
+          "properties": {
+            "collection": {
+              "type": "string",
+              "description": "MongoDB collection name",
+              "minLength": 1
+            },
+            "pipeline": {
+              "type": "array",
+              "description": "Aggregation pipeline stages",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["match", "project", "group", "lookup", "sort", "limit", "skip", "unwind"],
+                    "description": "Pipeline stage type"
+                  },
+                  "payload": {
+                    "type": "object",
+                    "description": "Stage-specific payload",
+                    "additionalProperties": true
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["collection", "pipeline"],
+          "additionalProperties": false
+        },
+        {
+          "title": "Raw Query Payload",
+          "properties": {
+            "sql": {
+              "type": "string",
+              "description": "Raw SQL query string",
+              "minLength": 1
+            },
+            "params": {
+              "type": "array",
+              "description": "Query parameters (for parameterized queries)",
+              "items": {
+                "oneOf": [
+                  { "type": "string" },
+                  { "type": "number" },
+                  { "type": "boolean" },
+                  { "type": "null" }
+                ]
+              }
+            },
+            "max_rows": {
+              "type": "integer",
+              "description": "Maximum number of rows to return",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1000
+            }
+          },
+          "required": ["sql"],
+          "additionalProperties": false
+        },
+        {
+          "title": "Create Table Payload (SQL)",
+          "properties": {
+            "table": {
+              "type": "string",
+              "description": "Table name",
+              "minLength": 1
+            },
+            "schema": {
+              "type": "string",
+              "description": "Schema name (PostgreSQL only, defaults to 'public')"
+            },
+            "columns": {
+              "type": "array",
+              "description": "Array of column definitions",
+              "items": {
+                "type": "object",
+                "required": ["name", "type"],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Column name",
+                    "minLength": 1
+                  },
+                  "type": {
+                    "type": "string",
+                    "description": "Column data type (e.g., 'VARCHAR(255)', 'INT', 'TEXT', 'TIMESTAMP')",
+                    "minLength": 1
+                  },
+                  "nullable": {
+                    "type": "boolean",
+                    "description": "Whether column allows NULL values",
+                    "default": true
+                  },
+                  "default": {
+                    "description": "Default value (string, number, or function like 'CURRENT_TIMESTAMP')",
+                    "oneOf": [
+                      { "type": "string" },
+                      { "type": "number" },
+                      { "type": "boolean" }
+                    ]
+                  },
+                  "primary_key": {
+                    "type": "boolean",
+                    "description": "Whether column is primary key",
+                    "default": false
+                  },
+                  "unique": {
+                    "type": "boolean",
+                    "description": "Whether column has unique constraint",
+                    "default": false
+                  },
+                  "auto_increment": {
+                    "type": "boolean",
+                    "description": "Auto increment (MySQL only)",
+                    "default": false
+                  }
+                },
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "indexes": {
+              "type": "array",
+              "description": "Array of index definitions (optional)",
+              "items": {
+                "type": "object",
+                "required": ["columns"],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Index name (auto-generated if not provided)"
+                  },
+                  "columns": {
+                    "type": "array",
+                    "description": "Array of column names for the index",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1
+                  },
+                  "unique": {
+                    "type": "boolean",
+                    "description": "Whether index is unique",
+                    "default": false
+                  },
+                  "using": {
+                    "type": "string",
+                    "description": "Index method (PostgreSQL only, e.g., 'btree', 'hash')"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "constraints": {
+              "type": "array",
+              "description": "Array of constraint SQL statements (PostgreSQL only)",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": ["table", "columns"],
+          "additionalProperties": false
+        },
+        {
+          "title": "Drop Table Payload (SQL)",
+          "properties": {
+            "table": {
+              "type": "string",
+              "description": "Table name",
+              "minLength": 1
+            },
+            "schema": {
+              "type": "string",
+              "description": "Schema name (PostgreSQL only, defaults to 'public')"
+            },
+            "if_exists": {
+              "type": "boolean",
+              "description": "Only drop if table exists",
+              "default": true
+            }
+          },
+          "required": ["table"],
+          "additionalProperties": false
+        },
+        {
+          "title": "Add Column Payload (SQL)",
+          "properties": {
+            "table": {
+              "type": "string",
+              "description": "Table name",
+              "minLength": 1
+            },
+            "schema": {
+              "type": "string",
+              "description": "Schema name (PostgreSQL only, defaults to 'public')"
+            },
+            "column": {
+              "type": "object",
+              "required": ["name", "type"],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Column name",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "description": "Column data type",
+                  "minLength": 1
+                },
+                "nullable": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "default": {
+                  "oneOf": [
+                    { "type": "string" },
+                    { "type": "number" },
+                    { "type": "boolean" }
+                  ]
+                },
+                "primary_key": {
+                  "type": "boolean",
+                  "default": false
+                },
+                "unique": {
+                  "type": "boolean",
+                  "default": false
+                },
+                "auto_increment": {
+                  "type": "boolean",
+                  "default": false
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": ["table", "column"],
+          "additionalProperties": false
+        },
+        {
+          "title": "Create Index Payload (SQL)",
+          "properties": {
+            "table": {
+              "type": "string",
+              "description": "Table name",
+              "minLength": 1
+            },
+            "schema": {
+              "type": "string",
+              "description": "Schema name (PostgreSQL only, defaults to 'public')"
+            },
+            "index_name": {
+              "type": "string",
+              "description": "Index name",
+              "minLength": 1
+            },
+            "columns": {
+              "type": "array",
+              "description": "Array of column names for the index",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "unique": {
+              "type": "boolean",
+              "description": "Whether index is unique",
+              "default": false
+            },
+            "using": {
+              "type": "string",
+              "description": "Index method (PostgreSQL only)"
+            }
+          },
+          "required": ["table", "index_name", "columns"],
+          "additionalProperties": false
+        },
+        {
+          "title": "Drop Index Payload (SQL)",
+          "properties": {
+            "table": {
+              "type": "string",
+              "description": "Table name (MySQL only, optional for PostgreSQL)",
+              "minLength": 1
+            },
+            "schema": {
+              "type": "string",
+              "description": "Schema name (PostgreSQL only)"
+            },
+            "index_name": {
+              "type": "string",
+              "description": "Index name to drop",
+              "minLength": 1
+            },
+            "if_exists": {
+              "type": "boolean",
+              "description": "Only drop if index exists",
+              "default": true
+            }
+          },
+          "required": ["index_name"],
+          "additionalProperties": false
+        },
+        {
+          "title": "Rename Table Payload (MySQL)",
+          "properties": {
+            "from": {
+              "type": "string",
+              "description": "Current table name",
+              "minLength": 1
+            },
+            "to": {
+              "type": "string",
+              "description": "New table name",
+              "minLength": 1
+            }
+          },
+          "required": ["from", "to"],
+          "additionalProperties": false
+        },
+        {
+          "title": "Create Constraint Payload (PostgreSQL)",
+          "properties": {
+            "table": {
+              "type": "string",
+              "description": "Table name",
+              "minLength": 1
+            },
+            "constraint_sql": {
+              "type": "string",
+              "description": "Raw SQL constraint statement (e.g., 'ALTER TABLE users ADD CONSTRAINT users_email_unique UNIQUE (email)')",
+              "minLength": 1
+            }
+          },
+          "required": ["table", "constraint_sql"],
+          "additionalProperties": false
+        },
+        {
+          "title": "Create Collection Payload (MongoDB)",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Collection name",
+              "minLength": 1
+            },
+            "options": {
+              "type": "object",
+              "description": "MongoDB collection options (e.g., capped, size, max, validator)",
+              "additionalProperties": true
+            }
+          },
+          "required": ["name"],
+          "additionalProperties": false
+        },
+        {
+          "title": "Drop Collection Payload (MongoDB)",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Collection name",
+              "minLength": 1
+            },
+            "if_exists": {
+              "type": "boolean",
+              "description": "Only drop if collection exists",
+              "default": true
+            }
+          },
+          "required": ["name"],
+          "additionalProperties": false
+        },
+        {
+          "title": "Create Index Payload (MongoDB)",
+          "properties": {
+            "collection": {
+              "type": "string",
+              "description": "Collection name",
+              "minLength": 1
+            },
+            "fields": {
+              "oneOf": [
+                {
+                  "type": "array",
+                  "description": "Array of field definitions",
+                  "items": {
+                    "type": "object",
+                    "required": ["name"],
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "description": "Field name",
+                        "minLength": 1
+                      },
+                      "order": {
+                        "type": "string",
+                        "enum": ["asc", "desc"],
+                        "default": "asc"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "minItems": 1
+                },
+                {
+                  "type": "object",
+                  "description": "MongoDB index object with field names as keys and 1/-1 as values",
+                  "additionalProperties": {
+                    "type": "number",
+                    "enum": [1, -1]
+                  }
+                }
+              ]
+            },
+            "options": {
+              "type": "object",
+              "description": "MongoDB index options (unique, sparse, etc.)",
+              "properties": {
+                "unique": {
+                  "type": "boolean",
+                  "default": false
+                },
+                "sparse": {
+                  "type": "boolean",
+                  "default": false
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "required": ["collection", "fields"],
+          "additionalProperties": false
+        },
+        {
+          "title": "Drop Index Payload (MongoDB)",
+          "properties": {
+            "collection": {
+              "type": "string",
+              "description": "Collection name",
+              "minLength": 1
+            },
+            "index_name": {
+              "type": "string",
+              "description": "Index name to drop",
+              "minLength": 1
+            }
+          },
+          "required": ["collection", "index_name"],
+          "additionalProperties": false
+        },
+        {
+          "title": "Redis Get Payload",
+          "properties": {
+            "key": {
+              "type": "string",
+              "description": "Redis key",
+              "minLength": 1
+            }
+          },
+          "required": ["key"],
+          "additionalProperties": false
+        },
+        {
+          "title": "Redis Set Payload",
+          "properties": {
+            "key": {
+              "type": "string",
+              "description": "Redis key",
+              "minLength": 1
+            },
+            "value": {
+              "description": "Value to set",
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" },
+                { "type": "boolean" },
+                { "type": "object" },
+                { "type": "array" }
+              ]
+            },
+            "ttl": {
+              "type": "integer",
+              "description": "Time to live in seconds (optional)",
+              "minimum": 1
+            }
+          },
+          "required": ["key", "value"],
+          "additionalProperties": false
+        },
+        {
+          "title": "Redis Delete Payload",
+          "properties": {
+            "key": {
+              "type": "string",
+              "description": "Redis key to delete",
+              "minLength": 1
+            }
+          },
+          "required": ["key"],
+          "additionalProperties": false
+        },
+        {
+          "title": "Redis HSet Payload",
+          "properties": {
+            "key": {
+              "type": "string",
+              "description": "Hash key",
+              "minLength": 1
+            },
+            "field": {
+              "type": "string",
+              "description": "Hash field name",
+              "minLength": 1
+            },
+            "value": {
+              "description": "Field value",
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" },
+                { "type": "boolean" }
+              ]
+            }
+          },
+          "required": ["key", "field", "value"],
+          "additionalProperties": false
+        },
+        {
+          "title": "Redis HGet Payload",
+          "properties": {
+            "key": {
+              "type": "string",
+              "description": "Hash key",
+              "minLength": 1
+            },
+            "field": {
+              "type": "string",
+              "description": "Hash field name",
+              "minLength": 1
+            }
+          },
+          "required": ["key", "field"],
+          "additionalProperties": false
+        },
+        {
+          "title": "Redis LPush Payload",
+          "properties": {
+            "key": {
+              "type": "string",
+              "description": "List key",
+              "minLength": 1
+            },
+            "value": {
+              "description": "Value to push to list",
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" },
+                { "type": "boolean" },
+                { "type": "object" },
+                { "type": "array" }
+              ]
+            }
+          },
+          "required": ["key", "value"],
+          "additionalProperties": false
+        },
+        {
+          "title": "Redis LPop Payload",
+          "properties": {
+            "key": {
+              "type": "string",
+              "description": "List key",
+              "minLength": 1
+            }
+          },
+          "required": ["key"],
+          "additionalProperties": false
+        },
+        {
+          "title": "Redis ZAdd Payload",
+          "properties": {
+            "key": {
+              "type": "string",
+              "description": "Sorted set key",
+              "minLength": 1
+            },
+            "score": {
+              "type": "number",
+              "description": "Score for the member"
+            },
+            "member": {
+              "type": "string",
+              "description": "Member value",
+              "minLength": 1
+            }
+          },
+          "required": ["key", "score", "member"],
+          "additionalProperties": false
+        },
+        {
+          "title": "Redis Create Hash Payload",
+          "properties": {
+            "key": {
+              "type": "string",
+              "description": "Hash key",
+              "minLength": 1
+            },
+            "values": {
+              "type": "object",
+              "description": "Hash field-value pairs",
+              "additionalProperties": {
+                "oneOf": [
+                  { "type": "string" },
+                  { "type": "number" },
+                  { "type": "boolean" }
+                ]
+              }
+            }
+          },
+          "required": ["key", "values"],
+          "additionalProperties": false
+        },
+        {
+          "title": "Redis Delete Key Payload",
+          "properties": {
+            "key": {
+              "type": "string",
+              "description": "Redis key to delete",
+              "minLength": 1
+            }
+          },
+          "required": ["key"],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  
+  "definitions": {
+    "filterCondition": {
+      "type": "object",
+      "required": ["field", "op", "value"],
+      "properties": {
+        "logical": {
+          "type": "string",
+          "enum": ["AND", "OR"],
+          "default": "AND",
+          "description": "Logical operator to combine with previous condition"
+        },
+        "field": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Field/column name (supports dot notation for nested fields in MongoDB)"
+        },
+        "op": {
+          "type": "string",
+          "enum": ["=", "!=", "<>", ">", "<", ">=", "<=", "IN", "NOT IN", "LIKE", "ILIKE", "BETWEEN", "EXISTS", "IS NULL", "IS NOT NULL"],
+          "default": "=",
+          "description": "Comparison operator"
+        },
+        "value": {
+          "description": "Value to compare (array for IN/NOT IN, [from, to] for BETWEEN, null for IS NULL)",
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" },
+            { "type": "boolean" },
+            { "type": "null" },
+            { "type": "array" },
+            { "type": "object" }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    
+    "nestedFilterGroup": {
+      "type": "object",
+      "required": ["op", "conditions"],
+      "properties": {
+        "logical": {
+          "type": "string",
+          "enum": ["AND", "OR"],
+          "default": "AND",
+          "description": "Logical operator to combine with previous condition"
+        },
+        "op": {
+          "type": "string",
+          "enum": ["AND", "OR"],
+          "description": "Logical operator for nested group"
+        },
+        "conditions": {
+          "type": "array",
+          "description": "Nested conditions array",
+          "items": {
+            "oneOf": [
+              { "$ref": "#/definitions/filterCondition" },
+              { "$ref": "#/definitions/nestedFilterGroup" }
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  
+  "examples": [
+    {
+      "title": "MongoDB Find One Example",
+      "description": "Example matching the provided MongoDB payload",
+      "value": {
+        "action": "Find One",
+        "payload": {
+          "collection": "flowsync_user",
+          "filter": [
+            {
+              "field": "status",
+              "op": "=",
+              "value": "invited"
+            },
+            {
+              "logical": "AND",
+              "field": "type",
+              "op": "=",
+              "value": "organization"
+            }
+          ],
+          "projection": [
+            "tenant_id",
+            "email",
+            "status",
+            "profile.legal_name",
+            "profile.tax_id"
+          ],
+          "sort": [
+            {
+              "field": "created_at",
+              "direction": "desc"
+            }
+          ],
+          "limit": 10
+        }
+      }
+    },
+    {
+      "title": "MySQL Select Example",
+      "description": "Example matching the provided MySQL payload",
+      "value": {
+        "connectorId": "mysql.system",
+        "action": "mysql.select",
+        "payload": {
+          "table": "users",
+          "columns": ["id", "email", "status"],
+          "where": [
+            { "field": "status", "op": "=", "value": "approved" },
+            { "logical": "AND", "field": "is_active", "op": "=", "value": "yes" }
+          ],
+          "order_by": [
+            { "field": "created_at", "direction": "desc" }
+          ],
+          "limit": 20
+        }
+      }
+    },
+    {
+      "title": "Complex Nested Filter Example",
+      "description": "Example with nested logical groups",
+      "value": {
+        "action": "Find",
+        "payload": {
+          "collection": "orders",
+          "filter": [
+            {
+              "field": "status",
+              "op": "=",
+              "value": "pending"
+            },
+            {
+              "logical": "AND",
+              "op": "OR",
+              "conditions": [
+                {
+                  "field": "amount",
+                  "op": ">",
+                  "value": 1000
+                },
+                {
+                  "field": "priority",
+                  "op": "=",
+                  "value": "high"
+                }
+              ]
+            }
+          ],
+          "limit": 50
+        }
+      }
+    },
+    {
+      "title": "SQL Query with JOIN Example",
+      "description": "Example with table joins",
+      "value": {
+        "action": "Select",
+        "payload": {
+          "table": "users",
+          "columns": ["users.id", "users.email", "profiles.name"],
+          "joins": [
+            {
+              "type": "LEFT",
+              "table": "profiles",
+              "alias": "p",
+              "on": [
+                {
+                  "left": "users.id",
+                  "op": "=",
+                  "right": "profiles.user_id"
+                }
+              ]
+            }
+          ],
+          "where": [
+            {
+              "field": "users.status",
+              "op": "=",
+              "value": "active"
+            }
+          ],
+          "limit": 100
+        }
+      }
+    }
+  ]
+}
+

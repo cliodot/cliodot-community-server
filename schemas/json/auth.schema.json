@@ -1,0 +1,241 @@
+{
+  "$id": "https://schemas.flowsync.io/auth.schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Auth Schema",
+  "description": "Authentication configuration for connectors and external APIs",
+  "type": "object",
+  "required": ["type"],
+  "additionalProperties": false,
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "none",
+        "oauth2",
+        "bearer",
+        "basic",
+        "api_key",
+        "custom_header",
+        "custom"
+      ]
+    },
+
+    "token_url": { "type": "string", "format": "uri" },
+    "client_id": { "type": "string" },
+    "client_secret": { "type": "string" },
+    "scopes": { "type": "array", "items": { "type": "string" } },
+    "grant_type": {
+      "type": "string",
+      "enum": ["authorization_code", "client_credentials", "refresh_token", "password"]
+    },
+    "auth_method": {
+      "type": "string",
+      "enum": ["client_secret_basic", "client_secret_post", "private_key_jwt", "none", "mtls"]
+    },
+    "client_authentication": { "type": "string" },
+    "auth_url": { "type": "string", "format": "uri" },
+    "authorization_url": { "type": "string", "format": "uri" },
+    "redirect_uri": { "type": "string", "format": "uri" },
+    "refresh_token_url": { "type": "string", "format": "uri" },
+    "token_format": { "type": "string", "enum": ["bearer", "jwt", "opaque"] },
+    "token_name": { "type": "string" },
+    "refresh_token_supported": { "type": "boolean" },
+    "api_key": { "type": "string" },
+    "token": { "type": "string" },
+    "refresh_token": { "type": "string" },
+    "username": { "type": "string" },
+    "password": { "type": "string" },
+
+    "in": { "type": "string", "enum": ["header", "query", "cookie"] },
+    "name": { "type": "string" },
+    "key": { "type": "string" },
+    "header_name": { "type": "string" },
+    "header_value": { "type": "string" },
+
+    "custom": {
+      "description": "Custom headers array, string map, or Postman-imported OAuth2 extras",
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["key", "value"],
+            "additionalProperties": false,
+            "properties": {
+              "key": { "type": "string", "minLength": 1 },
+              "value": { "type": "string" },
+              "sensitive": { "type": "boolean", "default": false }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "grant_type": { "type": "string" },
+            "auth_url": { "type": "string" },
+            "redirect_uri": { "type": "string" },
+            "refresh_token_url": { "type": "string" },
+            "state": { "type": "string" },
+            "client_authentication": { "type": "string" },
+            "token_name": { "type": "string" },
+            "authRequest": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "key": { "type": "string" },
+                  "value": { "type": "string" },
+                  "sendIn": { "type": "string" }
+                }
+              }
+            },
+            "tokenRequest": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "key": { "type": "string" },
+                  "value": { "type": "string" },
+                  "sendIn": { "type": "string" }
+                }
+              }
+            },
+            "refreshRequest": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "key": { "type": "string" },
+                  "value": { "type": "string" },
+                  "sendIn": { "type": "string" }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+
+    "fallback": {
+      "description": "Optional fallback auth config (same shape)",
+      "$ref": "https://schemas.flowsync.io/auth.schema.json"
+    },
+
+    "flow": {
+      "description": "Optional auth flow to acquire a token dynamically",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "method": { "type": "string", "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"], "default": "POST" },
+        "path": { "type": "string" },
+        "url": { "type": "string", "format": "uri" },
+        "headers": { "type": "object", "additionalProperties": { "type": "string" } },
+        "body": { "type": ["object", "string"] },
+        "extract_token": { "type": "string", "description": "JSON path (dot) to extract token, e.g. access_token or data.token" },
+        "extract_expires_in": { "type": "string", "description": "JSON path to extract expires_in (seconds)" },
+        "token_location": { "type": "string", "enum": ["header", "query", "body"], "description": "Where token must be placed after extraction" },
+        "token_template_prefix": { "type": "string", "description": "Prefix for header value, e.g. 'Bearer '" }
+      },
+      "required": ["url"]
+    },
+
+    "token_descriptor": {
+      "description": "How to attach a token after it is obtained (static or from flow)",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "location": { "type": "string", "enum": ["header", "query", "body"], "default": "header" },
+        "header_name": { "type": "string", "default": "Authorization" },
+        "prefix": { "type": "string", "default": "Bearer " },
+        "query_param": { "type": "string", "default": "access_token" },
+        "body_path": { "type": "string", "description": "path in JSON body to set token" }
+      }
+    },
+
+
+    "oauth2": {
+      "description": "Structured OAuth2 connector configuration",
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "authorization_url": { "type": "string", "format": "uri" },
+        "token_url": { "type": "string", "format": "uri" },
+        "userinfo_url": { "type": "string", "format": "uri" },
+        "introspection_url": { "type": "string", "format": "uri" },
+        "revocation_url": { "type": "string", "format": "uri" },
+        "jwks_uri": { "type": "string", "format": "uri" },
+        "device_authorization_url": { "type": "string", "format": "uri" },
+        "token_name": { "type": "string" },
+        "client_id": { "type": "string" },
+        "client_secret": { "type": "string" },
+        "redirect_uri": { "type": "string", "format": "uri" },
+        "grant_type": {
+          "type": "string",
+          "enum": ["authorization_code", "client_credentials", "refresh_token", "password"]
+        },
+        "auth_method": {
+          "type": "string",
+          "enum": ["client_secret_basic", "client_secret_post", "private_key_jwt", "none", "mtls"]
+        },
+        "scopes": { "type": "array", "items": { "type": "string" } },
+        "extra_params": { "type": "object", "additionalProperties": { "type": "string" } },
+        "pkce": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "code_challenge_method": { "type": "string", "enum": ["S256", "plain"] }
+          }
+        },
+        "token_format": { "type": "string", "enum": ["bearer", "jwt", "opaque"] },
+        "refresh_token_supported": { "type": "boolean" },
+        "token_descriptor": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "flow": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+
+    "_token_cache": {
+      "description": "Internal: cached token and expiry — not expected from user but allowed when present",
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "value": { "type": "string" },
+        "expires_at": { "type": "number" }
+      }
+    },
+
+    "mode": {
+      "description": "Auth mode for system connectors (e.g., 'fields' for field-based auth)",
+      "type": "string",
+      "enum": ["fields"]
+    },
+
+    "fields": {
+      "description": "Field definitions for system connector auth (mode: 'fields')",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["type", "label", "required"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["string", "number", "boolean", "password"]
+          },
+          "label": { "type": "string" },
+          "required": { "type": "boolean" },
+          "default": {},
+          "secret": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

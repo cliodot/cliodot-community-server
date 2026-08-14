@@ -1,0 +1,1 @@
+"use strict";Object.defineProperty(exports,"__esModule",{value:!0}),exports.uploadPostmanCollection=void 0;const multer_config_1=require("./multer.config");exports.uploadPostmanCollection=multer_config_1.jsonUpload.single("collection"),exports.default=multer_config_1.jsonUpload;

@@ -1,0 +1,1 @@
+"use strict";function mergeOAuthTemplatePayload(e,a,o){if("string"==typeof e.body?.payload)try{const a=JSON.parse(e.body.payload);e.body={...a,payload:e.body.payload}}catch{}o()}Object.defineProperty(exports,"__esModule",{value:!0}),exports.mergeOAuthTemplatePayload=mergeOAuthTemplatePayload;

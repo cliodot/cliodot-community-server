@@ -1,0 +1,1 @@
+"use strict";var ProjectEnvironment;Object.defineProperty(exports,"__esModule",{value:!0}),exports.ProjectEnvironment=exports.projectSchemaName=void 0,exports.projectSchemaName="flowsync_project",function(e){e.DEVELOPMENT="development",e.PRODUCTION="production"}(ProjectEnvironment||(exports.ProjectEnvironment=ProjectEnvironment={}));

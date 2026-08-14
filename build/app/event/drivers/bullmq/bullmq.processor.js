@@ -1,0 +1,1 @@
+"use strict";Object.defineProperty(exports,"__esModule",{value:!0}),exports.processEventBusJob=processEventBusJob;const event_bus_1=require("../../bus/event-bus");async function processEventBusJob(e){await event_bus_1.EventBus.dispatchToHandlers(e.envelope)}

@@ -1,0 +1,387 @@
+{
+  "$id": "https://schemas.flowsync.io/connector.schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Connector Schema",
+  "description": "Connector definition for external services",
+  "type": "object",
+  "required": [
+    "name",
+    "type",
+    "auth"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_\\-]+$",
+      "readOnly": true
+    },
+    "tenant_id": {
+      "type": "string",
+      "minLength": 1,
+      "readOnly": true
+    },
+    "created_by": {
+      "type": "string",
+      "minLength": 1,
+      "readOnly": true
+    },
+    "name": {
+      "type": "string",
+      "minLength": 2
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9_\\-]+$"
+    },
+    "description": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "REST",
+        "SOAP",
+        "GRAPHQL",
+        "CUSTOM",
+        "system"
+      ]
+    },
+    "base_url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "base_urls": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "url"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "allowBaseUrlEdit": {
+      "type": "boolean",
+      "default": false
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "inputs"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "inputs": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "ui": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "supports_transactions": {
+          "type": "boolean"
+        },
+        "supports_schema_inspection": {
+          "type": "boolean"
+        }
+      }
+    },
+    "test_config": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "test_query": {
+          "type": "string"
+        },
+        "allow_custom_test": {
+          "type": "boolean"
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "created_by": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "auth": {
+      "$ref": "https://schemas.flowsync.io/auth.schema.json"
+    },
+    "endpoints": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "method",
+          "path"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "GET",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "path_params": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "pathParams": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "body_schema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "body_format": {
+            "type": "string",
+            "enum": [
+              "json",
+              "form_urlencoded",
+              "multipart",
+              "raw",
+              "xml"
+            ]
+          },
+          "content_type": {
+            "type": "string"
+          },
+          "category_path": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "base_url_key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$"
+          },
+          "response_mapping": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "timeout_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sample_responses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "status_code"
+              ],
+              "properties": {
+                "status_code": {
+                  "type": "integer",
+                  "minimum": 100,
+                  "maximum": 599
+                },
+                "description": {
+                  "type": "string"
+                },
+                "body": {
+                  "type": "object",
+                  "additionalProperties": true
+                },
+                "headers": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "meta": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "visibility_settings",
+        "logo",
+        "status",
+        "category"
+      ],
+      "properties": {
+        "category": {
+          "type": "string"
+        },
+        "logo": {
+          "type": "string",
+          "format": "uri"
+        },
+        "last_updated": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "inactive"
+          ]
+        },
+        "visibility_settings": {
+          "type": "object",
+          "required": [
+            "visibility",
+            "public_access"
+          ],
+          "properties": {
+            "visibility": {
+              "type": "string",
+              "enum": [
+                "public",
+                "private",
+                "organization_public",
+                "team",
+                "organization_private",
+                "public_private"
+              ]
+            },
+            "public_access": {
+              "type": "string",
+              "enum": [
+                "read",
+                "write",
+                "read_write",
+                "none"
+              ]
+            },
+            "public_access_token": {
+              "type": "string",
+              "nullable": true
+            },
+            "public_access_token_expires_at": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            },
+            "public_access_token_created_at": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            },
+            "public_access_token_updated_at": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            },
+            "public_access_token_revoked_at": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          }
+        }
+      }
+    },
+    "useDefaultAuth": {
+      "type": "boolean",
+      "default": false
+    },
+    "publish": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "bump": {
+          "type": "string",
+          "enum": ["major", "minor", "patch"]
+        },
+        "release_note": {
+          "type": "string",
+          "maxLength": 8192
+        },
+        "releaseNote": {
+          "type": "string",
+          "maxLength": 8192
+        }
+      }
+    },
+    "release_bump": {
+      "type": "string",
+      "enum": ["major", "minor", "patch"]
+    },
+    "release_note": {
+      "type": "string",
+      "maxLength": 8192
+    }
+  }
+}

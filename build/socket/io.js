@@ -1,0 +1,1 @@
+"use strict";Object.defineProperty(exports,"__esModule",{value:!0}),exports.setSocketIO=setSocketIO,exports.getSocketIO=getSocketIO;let ioInstance=null;function setSocketIO(e){ioInstance=e}function getSocketIO(){return ioInstance}

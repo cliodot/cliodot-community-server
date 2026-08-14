@@ -1,0 +1,1 @@
+"use strict";var __importDefault=this&&this.__importDefault||function(e){return e&&e.__esModule?e:{default:e}};Object.defineProperty(exports,"__esModule",{value:!0});const express_1=require("express"),workflow_routes_1=__importDefault(require("./workflow.routes")),routes=(0,express_1.Router)();routes.use("/",workflow_routes_1.default),exports.default=routes;

@@ -1,0 +1,1 @@
+"use strict";Object.defineProperty(exports,"__esModule",{value:!0});class EmptyResponderExecutor{constructor(t,e={},s={}){this.connectorDef=t,this.options=e,this.context=s}async execute(){return{statusCode:this.options.statusCode||202,terminate:!0}}}exports.default=EmptyResponderExecutor;

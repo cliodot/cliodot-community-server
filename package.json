@@ -10,7 +10,7 @@
   },
   "scripts": {
     "start": "node ./build/app.js",
-    "test": "jest"
+    "license:request": "node -r dotenv/config build/scripts/license-request.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.78.0",

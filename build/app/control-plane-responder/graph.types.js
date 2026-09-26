@@ -1,0 +1,1 @@
+"use strict";Object.defineProperty(exports,"__esModule",{value:!0}),exports.RECENT_TURNS=exports.IDLE_WINDOW_DAYS=exports.MAX_GRAPH_EDGES=exports.MAX_GRAPH_NODES=void 0,exports.MAX_GRAPH_NODES=40,exports.MAX_GRAPH_EDGES=60,exports.IDLE_WINDOW_DAYS=14,exports.RECENT_TURNS=6;

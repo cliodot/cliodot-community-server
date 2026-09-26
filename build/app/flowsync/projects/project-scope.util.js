@@ -1,0 +1,1 @@
+"use strict";function applyProjectScope(e,t){const o="string"==typeof t?t.trim():"";return o?(e.project_id=o,e):e}Object.defineProperty(exports,"__esModule",{value:!0}),exports.applyProjectScope=applyProjectScope;

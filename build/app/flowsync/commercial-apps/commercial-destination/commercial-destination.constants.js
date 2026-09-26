@@ -1,0 +1,1 @@
+"use strict";Object.defineProperty(exports,"__esModule",{value:!0}),exports.COMMERCIAL_DEST_JOB_DELIVER=exports.COMMERCIAL_DEST_QUEUE_TENANT=exports.COMMERCIAL_DEST_QUEUE_TYPE=void 0,exports.COMMERCIAL_DEST_QUEUE_TYPE="commercial-app-dest",exports.COMMERCIAL_DEST_QUEUE_TENANT="system",exports.COMMERCIAL_DEST_JOB_DELIVER="deliver";

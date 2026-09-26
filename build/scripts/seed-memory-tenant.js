@@ -1,2 +1,600 @@
 #!/usr/bin/env npx ts-node --transpile-only
-"use strict";var __importDefault=this&&this.__importDefault||function(e){return e&&e.__esModule?e:{default:e}};Object.defineProperty(exports,"__esModule",{value:!0}),require("dotenv/config");const crypto_1=__importDefault(require("crypto")),fs_1=__importDefault(require("fs")),path_1=__importDefault(require("path")),argon2_1=__importDefault(require("argon2")),mongoose_1=require("mongoose"),mongo_1=__importDefault(require("../config/mongo")),memory_app_model_1=__importDefault(require("../app/flowsync/memory-apps/memory-app.model")),memory_embedding_profile_model_1=__importDefault(require("../app/flowsync/memory-apps/memory-embedding-profile.model")),memory_app_interface_1=require("../app/flowsync/memory-apps/memory-app.interface"),memory_ingest_service_1=require("../app/flowsync/memory-apps/memory-ingest.service"),TENANT_ID=process.env.MEMORY_SEED_TENANT_ID||"34416d05-bdae-45ae-8f4c-a6e3eea4e2ec",APP_SLUG=process.env.MEMORY_SEED_APP_SLUG||"customer-memory",CREATED_BY="seed-script",GEMINI_MODEL="gemini-embedding-001",GEMINI_DIMS=768;function sleep(e){return new Promise(t=>setTimeout(t,e))}function buildExpandedKnowledge(){const e=["Lagos","Abuja","Port Harcourt","Ibadan","Kano","Enugu","Benin City","Jos","Abeokuta","Calabar","Warri","Kaduna"],t=["Premium","Standard","Starter","Enterprise Fleet","PayLater","Wallet Top-up","POS Lite","Settlement Plus"],a=["insufficient_funds","card_expired","bank_decline","network_timeout","fraud_suspected","invalid_cvv","do_not_honor","lost_card"],n=["James","Adaeze","Chinedu","Fatima","Tunde","Ngozi","Ibrahim","Blessing","Kemi","Seyi","Amaka","Yusuf","Halima","Emeka","Zainab","Olu"],o=["Okoro","Nwosu","Bello","Yusuf","Adebayo","Eze","Musa","Okeke","Adeyemi","Danladi","Okafor","Balogun"],i=[],r=[],s=[],c=[],l=[],d=[],p=[],u=[],m=[],f=[],_=[],g=[],y=[];for(let l=1;l<=120;l++){const d=`CUS-${1e3+l}`,p=`${n[l%n.length]} ${o[l%o.length]}`,u=e[l%e.length],m=l%7==0?"at_risk":l%5==0?"churned":"active";i.push({id:d,type:"customer",title:`${p} (${d})`,tags:[m,u.toLowerCase().replace(/\s+/g,"-")],content:{customer_id:d,name:`${p} ${l}`,email:`user${l}@example.com`,phone:`+23480${String(1e7+l).slice(0,8)}`,city:u,segment:l%4==0?"enterprise":l%3==0?"premium":"standard",status:m,lifetime_value_ngn:5e4+1750*l,preferred_channel:l%2==0?"bank_transfer":"card",notes:"at_risk"===m?`${p} has payment failures and may stop paying until bank transfer is supported.`:`${p} is a ${u} customer on the ${t[l%t.length]} plan.`}});for(let e=1;e<=4;e++){const n=`TXN-${d}-${e}`,o=1===e&&(l%4==0||22===l);r.push({id:n,type:"transaction",title:o?`Failed charge for ${d}`:`Charge ${e} for ${d}`,tags:[o?"failed":"success",t[l%t.length].toLowerCase().replace(/\s+/g,"-")],content:{customer_id:d,amount:1500+100*l+250*e,currency:"NGN",status:o?"failed":"success",reason:o?a[l%a.length]:null,product:t[l%t.length],channel:e%2==0?"transfer":"card",occurred_at:new Date(Date.UTC(2026,5+l%3,l%27+1,8+e)).toISOString(),description:o?`Payment failed for ${p} due to ${a[l%a.length]}. Customer asked why billing keeps failing.`:`Successful ${t[l%t.length]} payment for ${p} in ${u}.`}})}l%2==0&&s.push({id:`TKT-${2e3+l}`,type:"ticket",title:`Support for ${d}`,tags:["support",m],content:{ticket_id:`TKT-${2e3+l}`,customer_id:d,customer_name:`${p} ${l}`,status:l%3==0?"open":"resolved",priority:l%5==0?"high":"medium",subject:l%4==0?"Why did my payment fail and how do I stop retries?":l%3==0?"Need refund for duplicate charge":"How do I update my billing method?",body:l%4==0?`${p} wants to know why payments failed and whether they can pause autopay. Mentions insufficient funds and expired card.`:l%3==0?`${p} was charged twice for ${t[l%t.length]} and wants a refund within policy.`:`${p} in ${u} wants to switch from card to bank transfer for recurring billing.`,opened_at:new Date(Date.UTC(2026,6,l%28+1,10)).toISOString()}}),l%3==0&&c.push({id:`NOTE-${3e3+l}`,type:"note",title:`CSM note ${d}`,tags:["csm"],content:{customer_id:d,author:l%2==0?"amina.support":"kola.finance",body:"at_risk"===m?`CSM flagged ${p}: likely to stop paying after repeated declines. Offer bank transfer and goodwill pause.`:`Checked in with ${p}. Interested in ${t[(l+1)%t.length]} upgrade and annual discount.`,created_at:new Date(Date.UTC(2026,7,l%20+1,12)).toISOString()}}),l%5==0&&f.push({id:`REF-${4e3+l}`,type:"refund",title:`Refund ${d}`,tags:["refund","finance"],content:{refund_id:`REF-${4e3+l}`,customer_id:d,amount_ngn:2e3+50*l,reason:l%2==0?"duplicate_charge":"goodwill_after_payment_failure",status:l%3==0?"pending":"completed",notes:`Refund for ${p} related to ${t[l%t.length]} billing dispute in ${u}.`}}),"at_risk"!==m&&l%6!=0||_.push({id:`DUN-${5e3+l}`,type:"dunning_event",title:`Dunning ${d}`,tags:["dunning","autopay"],content:{customer_id:d,attempt:l%3+1,channel:l%2==0?"email":"sms",outcome:l%4==0?"paused_autopay":"retry_scheduled",summary:`Dunning contact for ${p}: explained failed payment ${a[l%a.length]} and next retry window.`}}),l%8==0&&g.push({id:`CALL-${6e3+l}`,type:"call_transcript",title:`Call with ${p}`,tags:["call","support"],content:{customer_id:d,agent:l%2==0?"amina.support":"tunde.success",transcript:`Agent: Hi ${p}, I see recent payment issues. Customer: Yes, I stopped paying because the card kept failing with ${a[l%a.length]}. I prefer bank transfer. Agent: We can pause autopay and send a transfer account.`,sentiment:"at_risk"===m?"frustrated":"neutral",city:u}})}for(let e=1;e<=60;e++)l.push({id:`FAQ-${e}`,type:"faq",title:`FAQ ${e}`,tags:["faq","knowledge"],content:{question:["How long is the refund window?","What happens after two failed autopay attempts?","Can I pay by bank transfer instead of card?","Why was my card charged twice?","How do I update an expired card?","What is insufficient_funds on a declined payment?","How do enterprise fleet invoices work?","Can I pause subscription without cancelling?","Why did James stop paying?","How are settlement timelines calculated?","What is do_not_honor from the bank?","How do chargebacks affect merchant payouts?"][e%12],answer:["Refunds are available within 30 calendar days for unused subscription time.","After two consecutive failures, autopay is disabled and the account may be marked at risk.","Bank transfer is supported for manual top-ups; card is required for autopay today.","Duplicate charges are reversed after finance confirmation, usually within 24 hours.","Update the card in Billing Settings, then retry the failed invoice.","insufficient_funds means the issuing bank declined because the account balance was too low.","Enterprise fleet invoices consolidate vehicle charges monthly and can be paid by transfer.","You can request a temporary pause from support; billing stops until you resume.","Customers like James often stop paying after repeated card declines and ask for bank transfer options.","Settlements are T+1 for card and T+0 for eligible wallet settlements depending on merchant tier.","do_not_honor is a generic issuer decline; ask the customer to contact their bank or switch channel.","Chargebacks freeze the disputed amount from the next settlement until the case closes."][e%12],category:["billing","autopay","payments","refunds","cards","enterprise","settlements","chargebacks"][e%8]}});for(let e=1;e<=30;e++)d.push({id:`PB-${e}`,type:"playbook",title:`Playbook ${e}`,tags:["playbook","ops"],content:{name:["Handle repeated payment failures","Recover at-risk premium customers","Process duplicate charge refunds","Migrate customer to bank transfer","Explain dunning schedule to customers","Investigate settlement delays","Respond to chargeback notices"][e%7],steps:["Verify latest transaction status and decline reason","Check customer segment and open support tickets","Offer policy-aligned options (retry, update card, pause, refund)","Log CSM note with next follow-up date","Confirm customer understands autopay rules"],when_to_use:e%2==0?"Use when a customer asks why they stopped getting charged or why James-like payment loops happen.":"Use for refund, duplicate invoice, settlement, or billing-method change conversations."}});for(let e=1;e<=24;e++)p.push({id:`PROD-${e}`,type:"product",title:t[e%t.length],tags:["catalog"],content:{product_code:`PROD-${e}`,name:t[e%t.length],price_ngn:1500+500*e,billing_period:e%2==0?"monthly":"annual",summary:`${t[e%t.length]} includes core payments, notifications, and ${e%2==0?"priority support":"standard support"}.`,features:["Payment collection","Failed payment retries","Support ticket history",e%2==0?"Dedicated CSM":"Self-serve portal"]}});for(let t=1;t<=40;t++)u.push({id:`MER-${t}`,type:"merchant",title:`Merchant ${t}`,tags:["merchant",e[t%e.length].toLowerCase().replace(/\s+/g,"-")],content:{merchant_id:`MER-${t}`,name:`${e[t%e.length]} Retail ${t}`,city:e[t%e.length],category:["grocery","fuel","pharmacy","electronics","fashion","hospitality"][t%6],settlement_cycle:t%2==0?"T+1":"T+2",notes:`Local merchant knowledge for ${e[t%e.length]} operations, payouts, and chargeback handling.`}}),y.push({id:`SET-${7e3+t}`,type:"settlement",title:`Settlement MER-${t}`,tags:["settlement"],content:{merchant_id:`MER-${t}`,amount_ngn:25e4+12500*t,cycle:t%2==0?"T+1":"T+2",status:t%5==0?"delayed":"paid",notes:t%5==0?`Settlement delayed for MER-${t} pending chargeback review in ${e[t%e.length]}.`:`Settlement paid to MER-${t} for ${e[t%e.length]} retail volume.`}});for(let e=1;e<=40;e++)m.push({id:`KB-${e}`,type:"knowledge_article",title:`Knowledge article ${e}`,tags:["kb","internal"],content:{title:["Understanding card decline codes","Bank transfer fallback for recurring billing","How dunning pauses autopay","Enterprise fleet billing overview","Refund SLA and finance checklist","Chargeback evidence pack","Customer at-risk scoring signals","Settlement exceptions playbook"][e%8],body:["Decline codes such as insufficient_funds, do_not_honor, and card_expired should be explained in plain language. Offer update-card and bank-transfer alternatives before marking churn risk.","When customers refuse card retries, collect a named transfer account, pause autopay, and schedule a CSM follow-up within 48 hours.","After two consecutive autopay failures, disable retries, notify the customer, and open a high-priority ticket if LTV is premium or enterprise.","Fleet invoices group vehicle wallets monthly. Finance can accept transfer settlement while keeping driver-level usage memory intact.","Refunds for duplicates require matching transaction ids, merchant confirmation, and completion within one business day once approved.","Chargeback packets need authorization logs, delivery proof, and customer communication excerpts from support tickets and call transcripts.","At-risk signals include repeated declines, open billing tickets, negative call sentiment, and requests to stop paying until transfer is available.","Delayed settlements usually stem from open chargebacks or KYC holds. Share ETA and affected amount with the merchant ops contact."][e%8],audience:e%2==0?"support":"finance"}});return[{collection:"customers",items:i},{collection:"transactions",items:r},{collection:"support-tickets",items:s},{collection:"notes",items:c},{collection:"faqs",items:l},{collection:"playbooks",items:d},{collection:"products",items:p},{collection:"merchants",items:u},{collection:"knowledge-articles",items:m},{collection:"refunds",items:f},{collection:"dunning-events",items:_},{collection:"call-transcripts",items:g},{collection:"settlements",items:y}]}async function ensureGeminiProfile(e){const t=await memory_embedding_profile_model_1.default.findOne({tenant_id:e,provider:memory_app_interface_1.MemoryEmbeddingProvider.Gemini}).lean();if(t)return await memory_embedding_profile_model_1.default.updateOne({_id:t._id},{$set:{name:"Gemini Embeddings",model:GEMINI_MODEL,dimensions:768,status:memory_app_interface_1.MemoryResourceStatus.Active}}),t._id;const a=`mem_embed_${(new mongoose_1.Types.ObjectId).toHexString()}`;return await memory_embedding_profile_model_1.default.create({_id:a,tenant_id:e,name:"Gemini Embeddings",provider:memory_app_interface_1.MemoryEmbeddingProvider.Gemini,model:GEMINI_MODEL,dimensions:768,status:memory_app_interface_1.MemoryResourceStatus.Active,created_by:CREATED_BY}),a}async function ensureMemoryApp(e,t){const a=await memory_app_model_1.default.findOne({tenant_id:e,slug:APP_SLUG}).lean();if(a){await memory_app_model_1.default.updateOne({_id:a._id},{$set:{embedding_profile_id:t,status:memory_app_interface_1.MemoryAppStatus.Active}});const e=crypto_1.default.randomBytes(32).toString("hex"),n=`mak_${crypto_1.default.randomBytes(24).toString("hex")}`;return await memory_app_model_1.default.updateOne({_id:a._id},{$set:{app_secret_hash:await argon2_1.default.hash(e),app_api_key_hash:await argon2_1.default.hash(n)}}),{appId:a._id,appApiKey:n,appSecret:e,created:!1,rotated:!0}}const n=crypto_1.default.randomBytes(32).toString("hex"),o=`mak_${crypto_1.default.randomBytes(24).toString("hex")}`,i=`mem_app_${(new mongoose_1.Types.ObjectId).toHexString()}`;return await memory_app_model_1.default.create({_id:i,tenant_id:e,name:"Customer Memory",slug:APP_SLUG,description:"Seeded knowledge base for customer, billing, and support recall tests",status:memory_app_interface_1.MemoryAppStatus.Active,embedding_profile_id:t,app_secret_hash:await argon2_1.default.hash(n),app_api_key_hash:await argon2_1.default.hash(o),created_by:CREATED_BY}),{appId:i,appApiKey:o,appSecret:n,created:!0,rotated:!1}}async function storeWithRetry(e,t,a,n,o=4){let i;for(let r=1;r<=o;r++)try{return void await memory_ingest_service_1.MemoryIngestService.store({tenant_id:e,memory_app_id:t,collection:a,id:n.id,type:n.type,title:n.title,tags:n.tags,metadata:n.metadata,content:n.content,created_by:CREATED_BY,async:!1})}catch(e){i=e,await sleep(250*r)}throw i}async function storeBatches(e,t,a){let n=0,o=0;for(const i of a){console.log(`Seeding collection=${i.collection} items=${i.items.length}`);for(const a of i.items)try{await storeWithRetry(e,t,i.collection,a),n+=1,n%25==0&&console.log(`  stored ${n}...`),await sleep(80)}catch(e){o+=1,console.error(`  failed ${i.collection}/${a.id}: ${e?.message||e}`),await sleep(300)}}return{stored:n,failed:o}}async function main(){if(!process.env.GEMINI_API_KEY)throw new Error("GEMINI_API_KEY is required");await(0,mongo_1.default)();const e=path_1.default.join(__dirname,"../app/flowsync/memory-apps/fixtures/memory-sample-dataset.json"),t=JSON.parse(fs_1.default.readFileSync(e,"utf8")),a=buildExpandedKnowledge(),n=new Map;for(const e of[...t.batches,...a]){const t=e.collection.replace(/_/g,"-"),a=n.get(t)||[],o=new Set(a.map(e=>e.id));for(const t of e.items)t.id&&o.has(t.id)||(t.id&&o.add(t.id),a.push(t));n.set(t,a)}const o=[...n.entries()].map(([e,t])=>({collection:e,items:t})),i=o.reduce((e,t)=>e+t.items.length,0);console.log(`Tenant ${TENANT_ID}`),console.log(`Collections ${o.length}, items ${i}`);const r=await ensureGeminiProfile(TENANT_ID);console.log(`Embedding profile ${r} (gemini / ${GEMINI_MODEL} / 768)`);const s=await ensureMemoryApp(TENANT_ID,r);console.log(`Memory app ${s.appId} slug=${APP_SLUG} created=${s.created}`),console.log(`app_api_key=${s.appApiKey}`),console.log(`app_secret=${s.appSecret}`);const c=await storeBatches(TENANT_ID,s.appId,o);console.log(`Done. stored=${c.stored} failed=${c.failed}`),console.log(`Try portal recall: POST /api-core/cliodot/memory-apps/apps/${s.appId}/recall/search`),console.log('Try query: "Why did James stop paying?" or "failed payment insufficient funds"'),process.exit(c.failed>0?1:0)}main().catch(e=>{console.error(e),process.exit(1)});
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+require("dotenv/config");
+const crypto_1 = __importDefault(require("crypto"));
+const fs_1 = __importDefault(require("fs"));
+const path_1 = __importDefault(require("path"));
+const argon2_1 = __importDefault(require("argon2"));
+const mongoose_1 = require("mongoose");
+const mongo_1 = __importDefault(require("../config/mongo"));
+const memory_app_model_1 = __importDefault(require("../app/flowsync/memory-apps/memory-app.model"));
+const memory_embedding_profile_model_1 = __importDefault(require("../app/flowsync/memory-apps/memory-embedding-profile.model"));
+const memory_app_interface_1 = require("../app/flowsync/memory-apps/memory-app.interface");
+const memory_ingest_service_1 = require("../app/flowsync/memory-apps/memory-ingest.service");
+const TENANT_ID = process.env.MEMORY_SEED_TENANT_ID || "34416d05-bdae-45ae-8f4c-a6e3eea4e2ec";
+const APP_SLUG = process.env.MEMORY_SEED_APP_SLUG || "customer-memory";
+const CREATED_BY = "seed-script";
+const GEMINI_MODEL = "gemini-embedding-001";
+const GEMINI_DIMS = 768;
+function sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+}
+function buildExpandedKnowledge() {
+    const cities = [
+        "Lagos",
+        "Abuja",
+        "Port Harcourt",
+        "Ibadan",
+        "Kano",
+        "Enugu",
+        "Benin City",
+        "Jos",
+        "Abeokuta",
+        "Calabar",
+        "Warri",
+        "Kaduna",
+    ];
+    const products = [
+        "Premium",
+        "Standard",
+        "Starter",
+        "Enterprise Fleet",
+        "PayLater",
+        "Wallet Top-up",
+        "POS Lite",
+        "Settlement Plus",
+    ];
+    const failureReasons = [
+        "insufficient_funds",
+        "card_expired",
+        "bank_decline",
+        "network_timeout",
+        "fraud_suspected",
+        "invalid_cvv",
+        "do_not_honor",
+        "lost_card",
+    ];
+    const firstNames = [
+        "James",
+        "Adaeze",
+        "Chinedu",
+        "Fatima",
+        "Tunde",
+        "Ngozi",
+        "Ibrahim",
+        "Blessing",
+        "Kemi",
+        "Seyi",
+        "Amaka",
+        "Yusuf",
+        "Halima",
+        "Emeka",
+        "Zainab",
+        "Olu",
+    ];
+    const lastNames = [
+        "Okoro",
+        "Nwosu",
+        "Bello",
+        "Yusuf",
+        "Adebayo",
+        "Eze",
+        "Musa",
+        "Okeke",
+        "Adeyemi",
+        "Danladi",
+        "Okafor",
+        "Balogun",
+    ];
+    const customers = [];
+    const transactions = [];
+    const tickets = [];
+    const notes = [];
+    const faqs = [];
+    const playbooks = [];
+    const productsBatch = [];
+    const merchants = [];
+    const articles = [];
+    const refunds = [];
+    const dunning = [];
+    const transcripts = [];
+    const settlements = [];
+    for (let i = 1; i <= 120; i++) {
+        const customerId = `CUS-${1000 + i}`;
+        const name = `${firstNames[i % firstNames.length]} ${lastNames[i % lastNames.length]}`;
+        const city = cities[i % cities.length];
+        const status = i % 7 === 0 ? "at_risk" : i % 5 === 0 ? "churned" : "active";
+        customers.push({
+            id: customerId,
+            type: "customer",
+            title: `${name} (${customerId})`,
+            tags: [status, city.toLowerCase().replace(/\s+/g, "-")],
+            content: {
+                customer_id: customerId,
+                name: `${name} ${i}`,
+                email: `user${i}@example.com`,
+                phone: `+23480${String(10000000 + i).slice(0, 8)}`,
+                city,
+                segment: i % 4 === 0 ? "enterprise" : i % 3 === 0 ? "premium" : "standard",
+                status,
+                lifetime_value_ngn: 50000 + i * 1750,
+                preferred_channel: i % 2 === 0 ? "bank_transfer" : "card",
+                notes: status === "at_risk"
+                    ? `${name} has payment failures and may stop paying until bank transfer is supported.`
+                    : `${name} is a ${city} customer on the ${products[i % products.length]} plan.`,
+            },
+        });
+        for (let t = 1; t <= 4; t++) {
+            const txnId = `TXN-${customerId}-${t}`;
+            const failed = t === 1 && (i % 4 === 0 || i === 22);
+            transactions.push({
+                id: txnId,
+                type: "transaction",
+                title: failed
+                    ? `Failed charge for ${customerId}`
+                    : `Charge ${t} for ${customerId}`,
+                tags: [
+                    failed ? "failed" : "success",
+                    products[i % products.length].toLowerCase().replace(/\s+/g, "-"),
+                ],
+                content: {
+                    customer_id: customerId,
+                    amount: 1500 + i * 100 + t * 250,
+                    currency: "NGN",
+                    status: failed ? "failed" : "success",
+                    reason: failed ? failureReasons[i % failureReasons.length] : null,
+                    product: products[i % products.length],
+                    channel: t % 2 === 0 ? "transfer" : "card",
+                    occurred_at: new Date(Date.UTC(2026, 5 + (i % 3), (i % 27) + 1, 8 + t)).toISOString(),
+                    description: failed
+                        ? `Payment failed for ${name} due to ${failureReasons[i % failureReasons.length]}. Customer asked why billing keeps failing.`
+                        : `Successful ${products[i % products.length]} payment for ${name} in ${city}.`,
+                },
+            });
+        }
+        if (i % 2 === 0) {
+            tickets.push({
+                id: `TKT-${2000 + i}`,
+                type: "ticket",
+                title: `Support for ${customerId}`,
+                tags: ["support", status],
+                content: {
+                    ticket_id: `TKT-${2000 + i}`,
+                    customer_id: customerId,
+                    customer_name: `${name} ${i}`,
+                    status: i % 3 === 0 ? "open" : "resolved",
+                    priority: i % 5 === 0 ? "high" : "medium",
+                    subject: i % 4 === 0
+                        ? "Why did my payment fail and how do I stop retries?"
+                        : i % 3 === 0
+                            ? "Need refund for duplicate charge"
+                            : "How do I update my billing method?",
+                    body: i % 4 === 0
+                        ? `${name} wants to know why payments failed and whether they can pause autopay. Mentions insufficient funds and expired card.`
+                        : i % 3 === 0
+                            ? `${name} was charged twice for ${products[i % products.length]} and wants a refund within policy.`
+                            : `${name} in ${city} wants to switch from card to bank transfer for recurring billing.`,
+                    opened_at: new Date(Date.UTC(2026, 6, (i % 28) + 1, 10)).toISOString(),
+                },
+            });
+        }
+        if (i % 3 === 0) {
+            notes.push({
+                id: `NOTE-${3000 + i}`,
+                type: "note",
+                title: `CSM note ${customerId}`,
+                tags: ["csm"],
+                content: {
+                    customer_id: customerId,
+                    author: i % 2 === 0 ? "amina.support" : "kola.finance",
+                    body: status === "at_risk"
+                        ? `CSM flagged ${name}: likely to stop paying after repeated declines. Offer bank transfer and goodwill pause.`
+                        : `Checked in with ${name}. Interested in ${products[(i + 1) % products.length]} upgrade and annual discount.`,
+                    created_at: new Date(Date.UTC(2026, 7, (i % 20) + 1, 12)).toISOString(),
+                },
+            });
+        }
+        if (i % 5 === 0) {
+            refunds.push({
+                id: `REF-${4000 + i}`,
+                type: "refund",
+                title: `Refund ${customerId}`,
+                tags: ["refund", "finance"],
+                content: {
+                    refund_id: `REF-${4000 + i}`,
+                    customer_id: customerId,
+                    amount_ngn: 2000 + i * 50,
+                    reason: i % 2 === 0
+                        ? "duplicate_charge"
+                        : "goodwill_after_payment_failure",
+                    status: i % 3 === 0 ? "pending" : "completed",
+                    notes: `Refund for ${name} related to ${products[i % products.length]} billing dispute in ${city}.`,
+                },
+            });
+        }
+        if (status === "at_risk" || i % 6 === 0) {
+            dunning.push({
+                id: `DUN-${5000 + i}`,
+                type: "dunning_event",
+                title: `Dunning ${customerId}`,
+                tags: ["dunning", "autopay"],
+                content: {
+                    customer_id: customerId,
+                    attempt: (i % 3) + 1,
+                    channel: i % 2 === 0 ? "email" : "sms",
+                    outcome: i % 4 === 0 ? "paused_autopay" : "retry_scheduled",
+                    summary: `Dunning contact for ${name}: explained failed payment ${failureReasons[i % failureReasons.length]} and next retry window.`,
+                },
+            });
+        }
+        if (i % 8 === 0) {
+            transcripts.push({
+                id: `CALL-${6000 + i}`,
+                type: "call_transcript",
+                title: `Call with ${name}`,
+                tags: ["call", "support"],
+                content: {
+                    customer_id: customerId,
+                    agent: i % 2 === 0 ? "amina.support" : "tunde.success",
+                    transcript: `Agent: Hi ${name}, I see recent payment issues. Customer: Yes, I stopped paying because the card kept failing with ${failureReasons[i % failureReasons.length]}. I prefer bank transfer. Agent: We can pause autopay and send a transfer account.`,
+                    sentiment: status === "at_risk" ? "frustrated" : "neutral",
+                    city,
+                },
+            });
+        }
+    }
+    for (let i = 1; i <= 60; i++) {
+        faqs.push({
+            id: `FAQ-${i}`,
+            type: "faq",
+            title: `FAQ ${i}`,
+            tags: ["faq", "knowledge"],
+            content: {
+                question: [
+                    "How long is the refund window?",
+                    "What happens after two failed autopay attempts?",
+                    "Can I pay by bank transfer instead of card?",
+                    "Why was my card charged twice?",
+                    "How do I update an expired card?",
+                    "What is insufficient_funds on a declined payment?",
+                    "How do enterprise fleet invoices work?",
+                    "Can I pause subscription without cancelling?",
+                    "Why did James stop paying?",
+                    "How are settlement timelines calculated?",
+                    "What is do_not_honor from the bank?",
+                    "How do chargebacks affect merchant payouts?",
+                ][i % 12],
+                answer: [
+                    "Refunds are available within 30 calendar days for unused subscription time.",
+                    "After two consecutive failures, autopay is disabled and the account may be marked at risk.",
+                    "Bank transfer is supported for manual top-ups; card is required for autopay today.",
+                    "Duplicate charges are reversed after finance confirmation, usually within 24 hours.",
+                    "Update the card in Billing Settings, then retry the failed invoice.",
+                    "insufficient_funds means the issuing bank declined because the account balance was too low.",
+                    "Enterprise fleet invoices consolidate vehicle charges monthly and can be paid by transfer.",
+                    "You can request a temporary pause from support; billing stops until you resume.",
+                    "Customers like James often stop paying after repeated card declines and ask for bank transfer options.",
+                    "Settlements are T+1 for card and T+0 for eligible wallet settlements depending on merchant tier.",
+                    "do_not_honor is a generic issuer decline; ask the customer to contact their bank or switch channel.",
+                    "Chargebacks freeze the disputed amount from the next settlement until the case closes.",
+                ][i % 12],
+                category: [
+                    "billing",
+                    "autopay",
+                    "payments",
+                    "refunds",
+                    "cards",
+                    "enterprise",
+                    "settlements",
+                    "chargebacks",
+                ][i % 8],
+            },
+        });
+    }
+    for (let i = 1; i <= 30; i++) {
+        playbooks.push({
+            id: `PB-${i}`,
+            type: "playbook",
+            title: `Playbook ${i}`,
+            tags: ["playbook", "ops"],
+            content: {
+                name: [
+                    "Handle repeated payment failures",
+                    "Recover at-risk premium customers",
+                    "Process duplicate charge refunds",
+                    "Migrate customer to bank transfer",
+                    "Explain dunning schedule to customers",
+                    "Investigate settlement delays",
+                    "Respond to chargeback notices",
+                ][i % 7],
+                steps: [
+                    "Verify latest transaction status and decline reason",
+                    "Check customer segment and open support tickets",
+                    "Offer policy-aligned options (retry, update card, pause, refund)",
+                    "Log CSM note with next follow-up date",
+                    "Confirm customer understands autopay rules",
+                ],
+                when_to_use: i % 2 === 0
+                    ? "Use when a customer asks why they stopped getting charged or why James-like payment loops happen."
+                    : "Use for refund, duplicate invoice, settlement, or billing-method change conversations.",
+            },
+        });
+    }
+    for (let i = 1; i <= 24; i++) {
+        productsBatch.push({
+            id: `PROD-${i}`,
+            type: "product",
+            title: products[i % products.length],
+            tags: ["catalog"],
+            content: {
+                product_code: `PROD-${i}`,
+                name: products[i % products.length],
+                price_ngn: 1500 + i * 500,
+                billing_period: i % 2 === 0 ? "monthly" : "annual",
+                summary: `${products[i % products.length]} includes core payments, notifications, and ${i % 2 === 0 ? "priority support" : "standard support"}.`,
+                features: [
+                    "Payment collection",
+                    "Failed payment retries",
+                    "Support ticket history",
+                    i % 2 === 0 ? "Dedicated CSM" : "Self-serve portal",
+                ],
+            },
+        });
+    }
+    for (let i = 1; i <= 40; i++) {
+        merchants.push({
+            id: `MER-${i}`,
+            type: "merchant",
+            title: `Merchant ${i}`,
+            tags: [
+                "merchant",
+                cities[i % cities.length].toLowerCase().replace(/\s+/g, "-"),
+            ],
+            content: {
+                merchant_id: `MER-${i}`,
+                name: `${cities[i % cities.length]} Retail ${i}`,
+                city: cities[i % cities.length],
+                category: [
+                    "grocery",
+                    "fuel",
+                    "pharmacy",
+                    "electronics",
+                    "fashion",
+                    "hospitality",
+                ][i % 6],
+                settlement_cycle: i % 2 === 0 ? "T+1" : "T+2",
+                notes: `Local merchant knowledge for ${cities[i % cities.length]} operations, payouts, and chargeback handling.`,
+            },
+        });
+        settlements.push({
+            id: `SET-${7000 + i}`,
+            type: "settlement",
+            title: `Settlement MER-${i}`,
+            tags: ["settlement"],
+            content: {
+                merchant_id: `MER-${i}`,
+                amount_ngn: 250000 + i * 12500,
+                cycle: i % 2 === 0 ? "T+1" : "T+2",
+                status: i % 5 === 0 ? "delayed" : "paid",
+                notes: i % 5 === 0
+                    ? `Settlement delayed for MER-${i} pending chargeback review in ${cities[i % cities.length]}.`
+                    : `Settlement paid to MER-${i} for ${cities[i % cities.length]} retail volume.`,
+            },
+        });
+    }
+    for (let i = 1; i <= 40; i++) {
+        articles.push({
+            id: `KB-${i}`,
+            type: "knowledge_article",
+            title: `Knowledge article ${i}`,
+            tags: ["kb", "internal"],
+            content: {
+                title: [
+                    "Understanding card decline codes",
+                    "Bank transfer fallback for recurring billing",
+                    "How dunning pauses autopay",
+                    "Enterprise fleet billing overview",
+                    "Refund SLA and finance checklist",
+                    "Chargeback evidence pack",
+                    "Customer at-risk scoring signals",
+                    "Settlement exceptions playbook",
+                ][i % 8],
+                body: [
+                    "Decline codes such as insufficient_funds, do_not_honor, and card_expired should be explained in plain language. Offer update-card and bank-transfer alternatives before marking churn risk.",
+                    "When customers refuse card retries, collect a named transfer account, pause autopay, and schedule a CSM follow-up within 48 hours.",
+                    "After two consecutive autopay failures, disable retries, notify the customer, and open a high-priority ticket if LTV is premium or enterprise.",
+                    "Fleet invoices group vehicle wallets monthly. Finance can accept transfer settlement while keeping driver-level usage memory intact.",
+                    "Refunds for duplicates require matching transaction ids, merchant confirmation, and completion within one business day once approved.",
+                    "Chargeback packets need authorization logs, delivery proof, and customer communication excerpts from support tickets and call transcripts.",
+                    "At-risk signals include repeated declines, open billing tickets, negative call sentiment, and requests to stop paying until transfer is available.",
+                    "Delayed settlements usually stem from open chargebacks or KYC holds. Share ETA and affected amount with the merchant ops contact.",
+                ][i % 8],
+                audience: i % 2 === 0 ? "support" : "finance",
+            },
+        });
+    }
+    return [
+        { collection: "customers", items: customers },
+        { collection: "transactions", items: transactions },
+        { collection: "support-tickets", items: tickets },
+        { collection: "notes", items: notes },
+        { collection: "faqs", items: faqs },
+        { collection: "playbooks", items: playbooks },
+        { collection: "products", items: productsBatch },
+        { collection: "merchants", items: merchants },
+        { collection: "knowledge-articles", items: articles },
+        { collection: "refunds", items: refunds },
+        { collection: "dunning-events", items: dunning },
+        { collection: "call-transcripts", items: transcripts },
+        { collection: "settlements", items: settlements },
+    ];
+}
+async function ensureGeminiProfile(tenantId) {
+    const existing = await memory_embedding_profile_model_1.default.findOne({
+        tenant_id: tenantId,
+        provider: memory_app_interface_1.MemoryEmbeddingProvider.Gemini,
+    }).lean();
+    if (existing) {
+        await memory_embedding_profile_model_1.default.updateOne({ _id: existing._id }, {
+            $set: {
+                name: "Gemini Embeddings",
+                model: GEMINI_MODEL,
+                dimensions: GEMINI_DIMS,
+                status: memory_app_interface_1.MemoryResourceStatus.Active,
+            },
+        });
+        return existing._id;
+    }
+    const id = `mem_embed_${new mongoose_1.Types.ObjectId().toHexString()}`;
+    await memory_embedding_profile_model_1.default.create({
+        _id: id,
+        tenant_id: tenantId,
+        name: "Gemini Embeddings",
+        provider: memory_app_interface_1.MemoryEmbeddingProvider.Gemini,
+        model: GEMINI_MODEL,
+        dimensions: GEMINI_DIMS,
+        status: memory_app_interface_1.MemoryResourceStatus.Active,
+        created_by: CREATED_BY,
+    });
+    return id;
+}
+async function ensureMemoryApp(tenantId, embeddingProfileId) {
+    const existing = await memory_app_model_1.default.findOne({
+        tenant_id: tenantId,
+        slug: APP_SLUG,
+    }).lean();
+    if (existing) {
+        await memory_app_model_1.default.updateOne({ _id: existing._id }, {
+            $set: {
+                embedding_profile_id: embeddingProfileId,
+                status: memory_app_interface_1.MemoryAppStatus.Active,
+            },
+        });
+        const appSecret = crypto_1.default.randomBytes(32).toString("hex");
+        const appApiKey = `mak_${crypto_1.default.randomBytes(24).toString("hex")}`;
+        await memory_app_model_1.default.updateOne({ _id: existing._id }, {
+            $set: {
+                app_secret_hash: await argon2_1.default.hash(appSecret),
+                app_api_key_hash: await argon2_1.default.hash(appApiKey),
+            },
+        });
+        return {
+            appId: existing._id,
+            appApiKey,
+            appSecret,
+            created: false,
+            rotated: true,
+        };
+    }
+    const appSecret = crypto_1.default.randomBytes(32).toString("hex");
+    const appApiKey = `mak_${crypto_1.default.randomBytes(24).toString("hex")}`;
+    const appId = `mem_app_${new mongoose_1.Types.ObjectId().toHexString()}`;
+    await memory_app_model_1.default.create({
+        _id: appId,
+        tenant_id: tenantId,
+        name: "Customer Memory",
+        slug: APP_SLUG,
+        description: "Seeded knowledge base for customer, billing, and support recall tests",
+        status: memory_app_interface_1.MemoryAppStatus.Active,
+        embedding_profile_id: embeddingProfileId,
+        app_secret_hash: await argon2_1.default.hash(appSecret),
+        app_api_key_hash: await argon2_1.default.hash(appApiKey),
+        created_by: CREATED_BY,
+    });
+    return { appId, appApiKey, appSecret, created: true, rotated: false };
+}
+async function storeWithRetry(tenantId, appId, collection, item, attempts = 4) {
+    let lastError;
+    for (let attempt = 1; attempt <= attempts; attempt++) {
+        try {
+            await memory_ingest_service_1.MemoryIngestService.store({
+                tenant_id: tenantId,
+                memory_app_id: appId,
+                collection,
+                id: item.id,
+                type: item.type,
+                title: item.title,
+                tags: item.tags,
+                metadata: item.metadata,
+                content: item.content,
+                created_by: CREATED_BY,
+                async: false,
+            });
+            return;
+        }
+        catch (err) {
+            lastError = err;
+            await sleep(250 * attempt);
+        }
+    }
+    throw lastError;
+}
+async function storeBatches(tenantId, appId, batches) {
+    let stored = 0;
+    let failed = 0;
+    for (const batch of batches) {
+        console.log(`Seeding collection=${batch.collection} items=${batch.items.length}`);
+        for (const item of batch.items) {
+            try {
+                await storeWithRetry(tenantId, appId, batch.collection, item);
+                stored += 1;
+                if (stored % 25 === 0) {
+                    console.log(`  stored ${stored}...`);
+                }
+                await sleep(80);
+            }
+            catch (err) {
+                failed += 1;
+                console.error(`  failed ${batch.collection}/${item.id}: ${err?.message || err}`);
+                await sleep(300);
+            }
+        }
+    }
+    return { stored, failed };
+}
+async function main() {
+    if (!process.env.GEMINI_API_KEY) {
+        throw new Error("GEMINI_API_KEY is required");
+    }
+    await (0, mongo_1.default)();
+    const fixturePath = path_1.default.join(__dirname, "../app/flowsync/memory-apps/fixtures/memory-sample-dataset.json");
+    const fixture = JSON.parse(fs_1.default.readFileSync(fixturePath, "utf8"));
+    const expanded = buildExpandedKnowledge();
+    const byCollection = new Map();
+    for (const batch of [...fixture.batches, ...expanded]) {
+        const collection = batch.collection.replace(/_/g, "-");
+        const current = byCollection.get(collection) || [];
+        const seen = new Set(current.map((i) => i.id));
+        for (const item of batch.items) {
+            if (item.id && seen.has(item.id))
+                continue;
+            if (item.id)
+                seen.add(item.id);
+            current.push(item);
+        }
+        byCollection.set(collection, current);
+    }
+    const batches = [...byCollection.entries()].map(([collection, items]) => ({ collection, items }));
+    const totalItems = batches.reduce((n, b) => n + b.items.length, 0);
+    console.log(`Tenant ${TENANT_ID}`);
+    console.log(`Collections ${batches.length}, items ${totalItems}`);
+    const profileId = await ensureGeminiProfile(TENANT_ID);
+    console.log(`Embedding profile ${profileId} (gemini / ${GEMINI_MODEL} / ${GEMINI_DIMS})`);
+    const app = await ensureMemoryApp(TENANT_ID, profileId);
+    console.log(`Memory app ${app.appId} slug=${APP_SLUG} created=${app.created}`);
+    console.log(`app_api_key=${app.appApiKey}`);
+    console.log(`app_secret=${app.appSecret}`);
+    const result = await storeBatches(TENANT_ID, app.appId, batches);
+    console.log(`Done. stored=${result.stored} failed=${result.failed}`);
+    console.log(`Try portal recall: POST /api-core/cliodot/memory-apps/apps/${app.appId}/recall/search`);
+    console.log(`Try query: "Why did James stop paying?" or "failed payment insufficient funds"`);
+    process.exit(result.failed > 0 ? 1 : 0);
+}
+main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+});

@@ -16,7 +16,11 @@
         "basic",
         "api_key",
         "custom_header",
-        "custom"
+        "custom",
+        "composite",
+        "rsa_signature",
+        "credential_header",
+        "static_header"
       ]
     },
 
@@ -156,7 +160,6 @@
       }
     },
 
-
     "oauth2": {
       "description": "Structured OAuth2 connector configuration",
       "type": "object",
@@ -169,10 +172,10 @@
         "revocation_url": { "type": "string", "format": "uri" },
         "jwks_uri": { "type": "string", "format": "uri" },
         "device_authorization_url": { "type": "string", "format": "uri" },
-        "token_name": { "type": "string" },
         "client_id": { "type": "string" },
         "client_secret": { "type": "string" },
         "redirect_uri": { "type": "string", "format": "uri" },
+        "token_name": { "type": "string" },
         "grant_type": {
           "type": "string",
           "enum": ["authorization_code", "client_credentials", "refresh_token", "password"]
@@ -228,13 +231,128 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": ["string", "number", "boolean", "password"]
+            "enum": ["string", "number", "boolean", "password", "secret", "private_key"]
           },
           "label": { "type": "string" },
           "required": { "type": "boolean" },
           "default": {},
           "secret": { "type": "boolean" }
         }
+      }
+    },
+
+    "methods": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/authMethod" }
+    },
+    "signing": { "$ref": "#/definitions/signing" },
+    "credentials": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/definitions/credentialDeclaration" }
+    },
+    "output": { "$ref": "#/definitions/authOutput" },
+    "credential": { "type": "string" },
+    "value": { "type": "string" },
+    "prefix": { "type": "string" },
+    "private_key": { "type": "string" }
+  },
+  "definitions": {
+    "credentialDeclaration": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["string", "secret", "private_key", "password", "number", "boolean"]
+        },
+        "required": { "type": "boolean" },
+        "label": { "type": "string" },
+        "default": {},
+        "secret": { "type": "boolean" }
+      }
+    },
+    "authOutput": {
+      "type": "object",
+      "required": ["location", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "location": { "type": "string", "enum": ["header", "query", "body"] },
+        "name": { "type": "string", "minLength": 1 },
+        "prefix": { "type": "string" }
+      }
+    },
+    "canonicalization": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "remove_empty": { "type": "boolean" },
+        "sort": { "type": "string", "enum": ["ascii", "none"] },
+        "order": { "type": "array", "items": { "type": "string" } },
+        "format": { "type": "string", "enum": ["key=value", "key:value", "json"] },
+        "separator": { "type": "string" }
+      }
+    },
+    "signing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "type": "string",
+          "enum": ["body", "query", "headers", "body_and_query", "request"]
+        },
+        "canonicalization": { "$ref": "#/definitions/canonicalization" },
+        "hash": {
+          "type": "string",
+          "enum": ["MD5", "SHA1", "SHA256", "SHA512", "none"]
+        },
+        "algorithm": {
+          "type": "string",
+          "enum": ["RSA-SHA1", "RSA-SHA256", "RSA-SHA512"]
+        },
+        "encoding": {
+          "type": "string",
+          "enum": ["base64", "hex", "base64url"]
+        },
+        "output": { "$ref": "#/definitions/authOutput" },
+        "credential": { "type": "string" }
+      }
+    },
+    "authMethod": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": true,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "oauth2",
+            "bearer",
+            "basic",
+            "api_key",
+            "custom",
+            "custom_header",
+            "rsa_signature",
+            "credential_header",
+            "static_header"
+          ]
+        },
+        "credential": { "type": "string" },
+        "credentials": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "value": { "type": "string" },
+        "output": { "$ref": "#/definitions/authOutput" },
+        "signing": { "$ref": "#/definitions/signing" },
+        "prefix": { "type": "string" },
+        "header_name": { "type": "string" },
+        "token": { "type": "string" },
+        "api_key": { "type": "string" },
+        "username": { "type": "string" },
+        "password": { "type": "string" },
+        "name": { "type": "string" },
+        "in": { "type": "string", "enum": ["header", "query", "cookie", "body"] }
       }
     }
   }

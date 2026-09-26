@@ -1,0 +1,1 @@
+"use strict";Object.defineProperty(exports,"__esModule",{value:!0}),exports.WORKSPACE_BUNDLE_VERSION=exports.WORKSPACE_BUNDLE_KIND=void 0,exports.WORKSPACE_BUNDLE_KIND="cliodot.workspace",exports.WORKSPACE_BUNDLE_VERSION=1;

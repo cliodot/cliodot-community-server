@@ -1,1 +1,109 @@
-"use strict";var __createBinding=this&&this.__createBinding||(Object.create?function(e,o,t,n){void 0===n&&(n=t);var r=Object.getOwnPropertyDescriptor(o,t);r&&!("get"in r?!o.__esModule:r.writable||r.configurable)||(r={enumerable:!0,get:function(){return o[t]}}),Object.defineProperty(e,n,r)}:function(e,o,t,n){void 0===n&&(n=t),e[n]=o[t]}),__setModuleDefault=this&&this.__setModuleDefault||(Object.create?function(e,o){Object.defineProperty(e,"default",{enumerable:!0,value:o})}:function(e,o){e.default=o}),__importStar=this&&this.__importStar||function(){var e=function(o){return e=Object.getOwnPropertyNames||function(e){var o=[];for(var t in e)Object.prototype.hasOwnProperty.call(e,t)&&(o[o.length]=t);return o},e(o)};return function(o){if(o&&o.__esModule)return o;var t={};if(null!=o)for(var n=e(o),r=0;r<n.length;r++)"default"!==n[r]&&__createBinding(t,o,n[r]);return __setModuleDefault(t,o),t}}(),__importDefault=this&&this.__importDefault||function(e){return e&&e.__esModule?e:{default:e}};Object.defineProperty(exports,"__esModule",{value:!0});const mongoose_1=__importDefault(require("mongoose")),dotenv=__importStar(require("dotenv")),role_model_1=__importDefault(require("../app/flowsync/roles/role.model")),permission_model_1=__importDefault(require("../app/flowsync/permissions/permission.model"));async function migrate(){try{if(!process.env.MONGODB_URI)throw new Error("MONGODB_URI environment variable is required");console.log("Connecting to MongoDB..."),await mongoose_1.default.connect(process.env.MONGODB_URI),console.log("Connected."),console.log("Fetching all roles...");const e=await role_model_1.default.find({});console.log(`Found ${e.length} roles.`),console.log("Fetching legacy permissions...");const o=await permission_model_1.default.find({}).lean();console.log(`Found ${o.length} permissions.`);const t=new Map;for(const e of o)e._id&&e.slug&&t.set(e._id.toString(),e.slug);console.log(`Mapped ${t.size} permission IDs to slugs.`);let n=0,r=0;for(const o of e){let e=!1;if(o.permissions){for(const n of o.permissions){const o=n.permission_id;if("string"==typeof o&&/^[0-9a-fA-F]{24}$/.test(o)){const r=t.get(o);r&&(n.permission_id=r,e=!0)}}e&&(o.markModified("permissions"),await o.save(),n++)}else r++}console.log(`Updated permissions for ${n} roles.`),await mongoose_1.default.disconnect(),console.log("Disconnected."),process.exit(0)}catch(e){console.error("Migration failed:",e),process.exit(1)}}dotenv.config(),migrate();
+"use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+const mongoose_1 = __importDefault(require("mongoose"));
+const dotenv = __importStar(require("dotenv"));
+const role_model_1 = __importDefault(require("../app/flowsync/roles/role.model"));
+const permission_model_1 = __importDefault(require("../app/flowsync/permissions/permission.model"));
+dotenv.config();
+async function migrate() {
+    try {
+        if (!process.env.MONGODB_URI) {
+            throw new Error("MONGODB_URI environment variable is required");
+        }
+        console.log("Connecting to MongoDB...");
+        await mongoose_1.default.connect(process.env.MONGODB_URI);
+        console.log("Connected.");
+        console.log("Fetching all roles...");
+        const roles = await role_model_1.default.find({});
+        console.log(`Found ${roles.length} roles.`);
+        console.log("Fetching legacy permissions...");
+        const permissions = await permission_model_1.default.find({}).lean();
+        console.log(`Found ${permissions.length} permissions.`);
+        const permissionMap = new Map(); // ID -> Slug
+        for (const p of permissions) {
+            if (p._id && p.slug) {
+                permissionMap.set(p._id.toString(), p.slug);
+            }
+        }
+        console.log(`Mapped ${permissionMap.size} permission IDs to slugs.`);
+        let updatedCount = 0;
+        let skippedRoles = 0;
+        for (const role of roles) {
+            let changed = false;
+            if (!role.permissions) {
+                skippedRoles++;
+                continue;
+            }
+            for (const permRef of role.permissions) {
+                const pid = permRef.permission_id;
+                // Check if it looks like an ObjectId (24 hex chars)
+                if (typeof pid === 'string' && /^[0-9a-fA-F]{24}$/.test(pid)) {
+                    const slug = permissionMap.get(pid);
+                    if (slug) {
+                        permRef.permission_id = slug; // Update to slug
+                        changed = true;
+                    }
+                    else {
+                        // It might be already migrated or invalid ID. 
+                        // Or maybe permission deleted.
+                        // Warn but keep.
+                        // console.warn(`Role ${role._id}: Permission ID ${pid} not found in map.`);
+                    }
+                }
+                else {
+                    // Already a slug or other format
+                }
+            }
+            if (changed) {
+                role.markModified('permissions');
+                await role.save();
+                updatedCount++;
+            }
+        }
+        console.log(`Updated permissions for ${updatedCount} roles.`);
+        await mongoose_1.default.disconnect();
+        console.log("Disconnected.");
+        process.exit(0);
+    }
+    catch (error) {
+        console.error("Migration failed:", error);
+        process.exit(1);
+    }
+}
+migrate();
